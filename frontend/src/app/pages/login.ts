@@ -4,14 +4,16 @@ import { Router, RouterLink } from '@angular/router';
 import { api } from '../core/api';
 import { Me } from '../core/models';
 import { SessionService } from '../core/session.service';
+import { Logo } from '../shared/logo';
+import { ThemeSwitch } from '../shared/theme-switch';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Logo, ThemeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="welcome">
-      <h1 class="wordmark large"><img src="/logo/wordmark-white.svg" alt="Travel Vibe" width="726" height="120" /></h1>
+      <h1 class="wordmark large"><app-logo /></h1>
       <p>Os lugares das suas viagens, com nota e foto, e o que seus amigos acharam.</p>
     </section>
     <form class="form" (ngSubmit)="submit()">
@@ -39,7 +41,8 @@ import { SessionService } from '../core/session.service';
     <p class="center muted">
       {{ signup() ? 'Já tem conta?' : 'Ainda não tem conta?' }}
       <a [routerLink]="signup() ? '/login' : '/signup'">{{ signup() ? 'Entrar' : 'Criar conta' }}</a>
-    </p>`,
+    </p>
+    <div class="login-theme"><app-theme-switch /></div>`,
 })
 export class LoginPage {
   /** Route data: 'login' or 'signup'. */

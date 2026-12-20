@@ -20,6 +20,7 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 11b | Refatoração: todo o código em inglês (Flyway V2 renomeia o esquema) | ✅ |
 | 11c | Feed de amigos com a referência BeReal. adaptada à identidade de placas (só frontend; ver `docs/design.md`) | ✅ |
 | 11d | Frontend reescrito em Angular 22 com o visual escuro inspirado no BeReal. (todas as telas; build no Docker) | ✅ |
+| 11e | Logo, versão da build no rodapé, tema claro/escuro e funções de viagem: Perto de mim, Quero ir, guia da cidade, dicas, mapa dos amigos, viagens, recomendações e comentários (RF12–RF20) | ✅ |
 | 12 | Deploy na AWS (EC2 + S3 + SSM + Caddy) | ⏸️ fora desta fase |
 
 ## Decisões tomadas sem consulta

@@ -8,52 +8,62 @@ import { SyncService } from '../core/sync.service';
 import { UiService } from '../core/ui.service';
 import { FeedEntry } from '../shared/feed-entry';
 import { FriendRequestForm } from '../shared/friend-request-form';
+import { FriendsMap } from '../shared/friends-map';
+import { Inbox } from '../shared/inbox';
+
+const memory = { view: 'feed' as 'feed' | 'map' };
 
 const PAGE = 20;
 
 /** Friends' places (RF10): only accepted friends, filtered on the server; never my own places. */
 @Component({
   selector: 'app-feed',
-  imports: [RouterLink, FeedEntry, FriendRequestForm],
+  imports: [RouterLink, FeedEntry, FriendRequestForm, FriendsMap, Inbox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="sr-only">Lugares dos amigos</h1>
-    <div class="audience" role="presentation">
-      <span class="current" aria-hidden="true">Meus amigos</span>
+    <div class="audience" role="tablist" aria-label="Amigos">
+      <button type="button" role="tab" [attr.aria-selected]="view() === 'feed'" (click)="setView('feed')">Recentes</button>
+      <button type="button" role="tab" [attr.aria-selected]="view() === 'map'" (click)="setView('map')">Mapa</button>
     </div>
-    <p class="context">{{ context() }}</p>
-
-    @if (stale()) {
-      <p class="notice" role="status">
-        {{ online ? 'Não foi possível atualizar. Mostrando a última cópia salva.' : 'Sem conexão: mostrando a última cópia salva. Fotos nunca abertas podem faltar.' }}
-        @if (online) { <button type="button" class="link-button" (click)="load()">Tentar de novo</button> }
-      </p>
-    }
-    @if (sync.pending(); as n) {
-      <p class="notice" role="status">{{ n === 1 ? '1 alteração sua aguarda' : n + ' alterações suas aguardam' }} envio. <a routerLink="/places">Ver em Meus lugares</a></p>
-    }
-    @if (received(); as n) {
-      <p class="notice" role="status">{{ n === 1 ? 'Você tem 1 pedido de amizade.' : 'Você tem ' + n + ' pedidos de amizade.' }} <a routerLink="/account">Responder em Conta</a></p>
-    }
-
-    @if (loading()) {
-      <p class="muted" role="status">Carregando os lugares dos amigos…</p>
-    } @else if (!items().length) {
-      @if (friendCount() === 0) {
-        <p class="empty-text">Você ainda não tem amigos aprovados. Quando alguém aceitar seu pedido, os lugares dessa pessoa aparecem aqui.</p>
-        <app-friend-request-form />
-      } @else if (friendCount()) {
-        <p class="empty-text">{{ friendCount() === 1 ? 'Seu amigo ainda não registrou nenhum lugar.' : 'Seus amigos ainda não registraram nenhum lugar.' }}</p>
-      } @else {
-        <p class="empty-text">Nenhum lugar de amigos salvo neste aparelho. Eles aparecem quando houver conexão.</p>
-      }
+    @if (view() === 'map') {
+      <app-friends-map />
     } @else {
-      <div class="feed">
-        @for (p of items(); track p.id) { <app-feed-entry [place]="p" /> }
-      </div>
-      @if (hasMore()) {
-        <div class="center"><button type="button" class="button secondary" [disabled]="loadingMore()" (click)="more()">Carregar mais</button></div>
+      <p class="context">{{ context() }}</p>
+      <app-inbox />
+
+      @if (stale()) {
+        <p class="notice" role="status">
+          {{ online ? 'Não foi possível atualizar. Mostrando a última cópia salva.' : 'Sem conexão: mostrando a última cópia salva. Fotos nunca abertas podem faltar.' }}
+          @if (online) { <button type="button" class="link-button" (click)="load()">Tentar de novo</button> }
+        </p>
       }
+      @if (sync.pending(); as n) {
+        <p class="notice" role="status">{{ n === 1 ? '1 alteração sua aguarda' : n + ' alterações suas aguardam' }} envio. <a routerLink="/places">Ver em Meus lugares</a></p>
+      }
+      @if (received(); as n) {
+        <p class="notice" role="status">{{ n === 1 ? 'Você tem 1 pedido de amizade.' : 'Você tem ' + n + ' pedidos de amizade.' }} <a routerLink="/account">Responder em Conta</a></p>
+      }
+
+      @if (loading()) {
+        <p class="muted" role="status">Carregando os lugares dos amigos…</p>
+      } @else if (!items().length) {
+        @if (friendCount() === 0) {
+          <p class="empty-text">Você ainda não tem amigos aprovados. Quando alguém aceitar seu pedido, os lugares dessa pessoa aparecem aqui.</p>
+          <app-friend-request-form />
+        } @else if (friendCount()) {
+          <p class="empty-text">{{ friendCount() === 1 ? 'Seu amigo ainda não registrou nenhum lugar.' : 'Seus amigos ainda não registraram nenhum lugar.' }}</p>
+        } @else {
+          <p class="empty-text">Nenhum lugar de amigos salvo neste aparelho. Eles aparecem quando houver conexão.</p>
+        }
+      } @else {
+        <div class="feed">
+          @for (p of items(); track p.id) { <app-feed-entry [place]="p" /> }
+        </div>
+        @if (hasMore()) {
+          <div class="center"><button type="button" class="button secondary" [disabled]="loadingMore()" (click)="more()">Carregar mais</button></div>
+        }
+    }
     }`,
 })
 export class FeedPage {
@@ -61,6 +71,7 @@ export class FeedPage {
   private readonly session = inject(SessionService);
   private readonly ui = inject(UiService);
   protected readonly online = navigator.onLine;
+  protected readonly view = signal(memory.view);
   protected readonly items = signal<Place[]>([]);
   protected readonly friendships = signal<Friendships | null>(null);
   protected readonly loading = signal(true);
@@ -72,7 +83,7 @@ export class FeedPage {
   protected readonly context = computed(() => {
     const n = this.friendCount();
     return n
-      ? `Lugares registrados pelos seus ${n === 1 ? 'amigo aprovado' : `${n} amigos aprovados`}. Só vocês veem.`
+      ? `Lugares registrados ${n === 1 ? 'pelo seu amigo aprovado' : `pelos seus ${n} amigos aprovados`}. Só vocês veem.`
       : 'Lugares registrados pelos seus amigos aprovados.';
   });
 
@@ -112,6 +123,11 @@ export class FeedPage {
     this.stale.set(stale);
     this.hasMore.set(!stale && items.length >= PAGE);
     this.loading.set(false);
+  }
+
+  protected setView(v: 'feed' | 'map'): void {
+    memory.view = v;
+    this.view.set(v);
   }
 
   protected async more(): Promise<void> {

@@ -19,6 +19,49 @@ export interface Place {
   authorName?: string;
   mine: boolean;
   photos: string[];
+  tipOrder?: string | null;
+  tipAvoid?: string | null;
+  /** 1 to 4 ($ to $$$$). */
+  priceLevel?: number | null;
+  bestTime?: string | null;
+  tripId?: string | null;
+  tripName?: string | null;
+  /** In my "Quero ir" list. */
+  saved?: boolean;
+  commentCount?: number;
+}
+
+export interface Trip {
+  id: string;
+  name: string;
+  startedOn: string;
+  endedOn: string | null;
+  placeCount: number;
+  mine: boolean;
+  authorName: string | null;
+  places: Place[] | null;
+}
+
+export interface PlaceComment {
+  id: string;
+  authorName: string;
+  text: string;
+  createdAt: string;
+  mine: boolean;
+  canDelete: boolean;
+}
+
+export interface Recipient {
+  userId: string;
+  name: string;
+}
+
+export interface Recommendation {
+  id: string;
+  senderName: string;
+  message: string | null;
+  createdAt: string;
+  place: Place;
 }
 
 export interface Me {

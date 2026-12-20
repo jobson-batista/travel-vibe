@@ -28,11 +28,21 @@ Todo o código segue `docs/SECURITY.md`. Pontos específicos deste app:
 - **Visibilidade (IDOR):** cada consulta filtra no servidor por dono **ou** amizade aceita (`WHERE usuario_id = :eu OR usuario_id IN (amigos aceitos de :eu)`); alterar e excluir, só o dono.
 - **Respostas:** apenas DTOs; nunca expor e-mail de outros usuários, hash ou dados internos.
 - **Offline:** a fila no IndexedDB guarda só registros e fotos, nunca credenciais. Se a sessão expirar, a fila espera um novo login.
+- **Funções sociais (20/12/2026):** viagens, "Quero ir", comentários e lugares dos amigos usam a mesma regra (dono ou amigo aceito do dono, senão 404). Recomendação só chega a quem já pode ver o lugar, então nunca amplia a audiência. Comentários e recomendações têm limite por usuário (60 e 30 a cada 15 min), e criar viagem, 30. O SQL novo (`PlaceSocialStore`, `RecommendationService`) é todo parametrizado. Uma viagem de outra pessoa enviada num registro é ignorada (não recusa o registro, que sairia da fila do celular).
+
+## API (resumo)
+- Lugares: `GET/PUT/DELETE /api/places/{id}`, `GET /api/places` (meus), `GET /api/feed` (amigos, paginado), `GET /api/friends/places` (todos os lugares dos amigos, até 2000).
+- Quero ir: `GET /api/saved`, `PUT/DELETE /api/saved/{placeId}`.
+- Comentários: `GET/POST /api/places/{id}/comments`, `DELETE /api/comments/{id}`.
+- Recomendações: `GET /api/places/{id}/recipients`, `GET/POST /api/recommendations`, `DELETE /api/recommendations/{id}`.
+- Viagens: `GET/POST /api/trips`, `GET/PUT/DELETE /api/trips/{id}`.
+- Fotos, amizades, conta e busca de endereço: como antes (`/api/photos`, `/api/friendships`, `/api/me`, `/api/auth/*`, `/api/geo/*`).
 
 ## Sincronização offline
 - Cada registro recebe um **UUID gerado no celular**. Se o envio for repetido, o servidor não duplica.
 - A fila no IndexedDB é enviada quando o navegador volta a ficar online e também quando o app abre.
 - **Conflito**: vale a última edição, pelo horário dela.
+- **Para a estrada:** os lugares dos amigos, a lista "Quero ir" e as viagens ficam guardados no IndexedDB; "Perto de mim" e o guia da cidade calculam tudo no aparelho e funcionam sem sinal. Comentar, recomendar, salvar em "Quero ir" e criar viagem precisam de internet.
 
 ## Serviços da AWS (resumo)
 - **EC2**: a máquina virtual onde tudo roda.

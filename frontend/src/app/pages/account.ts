@@ -6,10 +6,11 @@ import { SessionService } from '../core/session.service';
 import { UiService } from '../core/ui.service';
 import { Avatar } from '../shared/avatar';
 import { FriendRequestForm } from '../shared/friend-request-form';
+import { ThemeSwitch } from '../shared/theme-switch';
 
 @Component({
   selector: 'app-account',
-  imports: [Avatar, FriendRequestForm],
+  imports: [Avatar, FriendRequestForm, ThemeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="profile">
@@ -17,6 +18,11 @@ import { FriendRequestForm } from '../shared/friend-request-form';
       <h1 class="title">{{ session.me()?.name }}</h1>
       <p class="muted">{{ session.me()?.email }}</p>
       <button type="button" class="button secondary" (click)="session.signOut()">Sair</button>
+    </section>
+
+    <section class="box">
+      <h2>Aparência</h2>
+      <app-theme-switch />
     </section>
 
     <app-friend-request-form />

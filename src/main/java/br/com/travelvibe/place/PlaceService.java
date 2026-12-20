@@ -6,6 +6,8 @@ import br.com.travelvibe.friendship.FriendshipService;
 import br.com.travelvibe.photo.Photo;
 import br.com.travelvibe.photo.PhotoRepository;
 import br.com.travelvibe.photo.PhotoStorage;
+import br.com.travelvibe.trip.Trip;
+import br.com.travelvibe.trip.TripRepository;
 import br.com.travelvibe.user.User;
 import br.com.travelvibe.user.UserRepository;
 import java.time.Clock;
@@ -16,6 +18,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -32,20 +35,32 @@ public class PlaceService {
     /** Result of a save: the place and whether it was just created. */
     public record SaveResult(PlaceResponse place, boolean created) {}
 
+    /** A comment as the API returns it. {@code canDelete}: the author or the place owner. */
+    public record CommentResponse(String id, String authorName, String text, Instant createdAt,
+                                  boolean mine, boolean canDelete) {}
+
+    /** Upper bound for "all friends' places" (enough for a small group; keeps the answer small). */
+    static final int MAX_FRIEND_PLACES = 2000;
+
     private final PlaceRepository places;
     private final PhotoRepository photos;
     private final UserRepository users;
     private final FriendshipService friendships;
     private final PhotoStorage storage;
+    private final TripRepository trips;
+    private final PlaceSocialStore social;
     private final Clock clock;
 
     public PlaceService(PlaceRepository places, PhotoRepository photos, UserRepository users,
-                        FriendshipService friendships, PhotoStorage storage, Clock clock) {
+                        FriendshipService friendships, PhotoStorage storage, TripRepository trips,
+                        PlaceSocialStore social, Clock clock) {
         this.places = places;
         this.photos = photos;
         this.users = users;
         this.friendships = friendships;
         this.storage = storage;
+        this.trips = trips;
+        this.social = social;
         this.clock = clock;
     }
 
@@ -56,11 +71,17 @@ public class PlaceService {
 
     @Transactional(readOnly = true)
     public PlaceResponse get(UUID me, UUID id) {
+        return toResponses(List.of(visible(me, id)), me).getFirst();
+    }
+
+    /** The place, if {@code me} is its owner or an accepted friend of the owner; otherwise 404. */
+    @Transactional(readOnly = true)
+    public Place visible(UUID me, UUID id) {
         Place p = places.findById(id).orElseThrow(NotFoundException::new);
         if (!friendships.canView(me, p.getUserId())) {
             throw new NotFoundException();
         }
-        return toResponses(List.of(p), me).getFirst();
+        return p;
     }
 
     /**
@@ -94,6 +115,12 @@ public class PlaceService {
         }
         p.update(r.name().trim(), r.type(), r.latitude(), r.longitude(), blankToNull(r.address()),
                 blankToNull(r.city()), r.rating(), blankToNull(r.comment()), r.visitedOn(), editedAt);
+        // A trip that is not mine (or was deleted while the phone was offline) is ignored instead of
+        // rejecting the whole place: a rejected save would be dropped from the phone's queue.
+        UUID tripId = r.tripId() != null && trips.findById(r.tripId()).map(Trip::getUserId).filter(me::equals).isPresent()
+                ? r.tripId() : null;
+        p.updateExtras(blankToNull(r.tipOrder()), blankToNull(r.tipAvoid()), r.priceLevel(),
+                blankToNull(r.bestTime()), tripId);
         places.saveAndFlush(p);
         return new SaveResult(toResponses(List.of(p), me).getFirst(), created);
     }
@@ -121,6 +148,86 @@ public class PlaceService {
         return toResponses(places.feed(friends, before, PageRequest.of(0, limit)), me);
     }
 
+    /** All places of my accepted friends (for "perto de mim", the city guide and the friends' map). */
+    @Transactional(readOnly = true)
+    public List<PlaceResponse> friendsPlaces(UUID me) {
+        List<UUID> friends = friendships.friendIds(me);
+        if (friends.isEmpty()) {
+            return List.of();
+        }
+        return toResponses(places.byAuthors(friends, PageRequest.of(0, MAX_FRIEND_PLACES)), me);
+    }
+
+    // ---------- "Quero ir" ----------
+
+    @Transactional
+    public void savePlace(UUID me, UUID placeId) {
+        visible(me, placeId);
+        social.save(me, placeId, clock.instant());
+    }
+
+    @Transactional
+    public void unsavePlace(UUID me, UUID placeId) {
+        social.unsave(me, placeId);
+    }
+
+    /** My saved places that I can still see (a friendship may have ended), newest saved first. */
+    @Transactional(readOnly = true)
+    public List<PlaceResponse> saved(UUID me) {
+        List<UUID> ids = social.savedIds(me);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> allowed = new java.util.HashSet<>(friendships.friendIds(me));
+        allowed.add(me);
+        Map<UUID, Place> byId = places.findAllById(ids).stream()
+                .filter(p -> allowed.contains(p.getUserId()))
+                .collect(Collectors.toMap(Place::getId, Function.identity()));
+        return toResponses(ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList(), me);
+    }
+
+    // ---------- Comments ----------
+
+    @Transactional(readOnly = true)
+    public List<CommentResponse> comments(UUID me, UUID placeId) {
+        Place p = visible(me, placeId);
+        return social.comments(placeId).stream().map(c -> comment(c, me, p.getUserId())).toList();
+    }
+
+    @Transactional
+    public CommentResponse addComment(UUID me, UUID placeId, String text) {
+        Place p = visible(me, placeId);
+        String clean = text == null ? "" : text.strip();
+        if (clean.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Escreva o comentário.");
+        }
+        String name = users.findById(me).map(User::getName).orElseThrow(NotFoundException::new);
+        return comment(social.addComment(placeId, me, name, clean, clock.instant()), me, p.getUserId());
+    }
+
+    /** The author or the place owner may delete. Idempotent; someone else gets 404. */
+    @Transactional
+    public void deleteComment(UUID me, UUID commentId) {
+        social.commentOwners(commentId).ifPresent(owners -> {
+            if (!owners[0].equals(me) && !owners[1].equals(me)) {
+                throw new NotFoundException();
+            }
+            social.deleteComment(commentId);
+        });
+    }
+
+    private static CommentResponse comment(PlaceSocialStore.CommentRow c, UUID me, UUID placeOwner) {
+        boolean mine = c.authorId().equals(me);
+        return new CommentResponse(c.id().toString(), c.authorName(), c.text(), c.createdAt(), mine,
+                mine || placeOwner.equals(me));
+    }
+
+    /** Builds the API view of places (photos, author, trip, saved, comment count) with a few bulk queries. */
+    @Transactional(readOnly = true)
+    public List<PlaceResponse> describe(List<Place> list, UUID me) {
+        return toResponses(list, me);
+    }
+
     private List<PlaceResponse> toResponses(List<Place> list, UUID me) {
         if (list.isEmpty()) {
             return List.of();
@@ -130,8 +237,16 @@ public class PlaceService {
                         Collectors.mapping(f -> f.getId().toString(), Collectors.toList())));
         Map<UUID, String> names = users.findByIdIn(ids(list, Place::getUserId)).stream()
                 .collect(Collectors.toMap(User::getId, User::getName));
-        return list.stream().map(p -> PlaceResponse.of(p, names.get(p.getUserId()), p.getUserId().equals(me),
-                photosByPlace.getOrDefault(p.getId(), List.of()))).toList();
+        Collection<UUID> placeIds = ids(list, Place::getId);
+        Set<UUID> tripIds = list.stream().map(Place::getTripId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<UUID, String> tripNames = tripIds.isEmpty() ? Map.of() : trips.findAllById(tripIds).stream()
+                .collect(Collectors.toMap(Trip::getId, Trip::getName));
+        Set<UUID> saved = social.savedAmong(me, placeIds);
+        Map<UUID, Integer> commentCounts = social.commentCounts(placeIds);
+        return list.stream().map(p -> PlaceResponse.of(p, new PlaceResponse.Context(
+                names.get(p.getUserId()), p.getUserId().equals(me), photosByPlace.getOrDefault(p.getId(), List.of()),
+                p.getTripId() == null ? null : tripNames.get(p.getTripId()), saved.contains(p.getId()),
+                commentCounts.getOrDefault(p.getId(), 0)))).toList();
     }
 
     private static Collection<UUID> ids(List<Place> list, Function<Place, UUID> field) {

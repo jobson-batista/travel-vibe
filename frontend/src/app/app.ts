@@ -7,10 +7,11 @@ import { SyncService } from './core/sync.service';
 import { UiService } from './core/ui.service';
 import { Avatar } from './shared/avatar';
 import { Icon } from './shared/icon';
+import { Logo } from './shared/logo';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Avatar],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Avatar, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
 })

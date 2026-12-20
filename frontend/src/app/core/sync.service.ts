@@ -12,7 +12,9 @@ export type SyncEvent =
 
 function placeBody(p: Place) {
   const { name, type, latitude, longitude, address, city, rating, comment, visitedOn, updatedAt } = p;
-  return { name, type, latitude, longitude, address, city, rating, comment, visitedOn, updatedAt };
+  const { tipOrder = null, tipAvoid = null, priceLevel = null, bestTime = null, tripId = null } = p;
+  return { name, type, latitude, longitude, address, city, rating, comment, visitedOn, updatedAt,
+    tipOrder, tipAvoid, priceLevel, bestTime, tripId };
 }
 
 /** true when it is worth retrying later (no network, server down, rate limit, stale CSRF). */

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import * as db from '../core/db';
@@ -9,22 +9,27 @@ import { SyncService } from '../core/sync.service';
 import { Icon } from '../shared/icon';
 import { PlaceThumb } from '../shared/place-thumb';
 import { Rating, TypeChip } from '../shared/rating';
+import { TripList } from '../shared/trip-list';
 
 /** UI state kept between visits to the screen (view and filters). */
-const memory = { view: 'list' as 'list' | 'map', city: '', type: '', minRating: '', text: '' };
+type View = 'list' | 'map' | 'trips';
+const memory = { view: 'list' as View, city: '', type: '', minRating: '', text: '' };
 
 @Component({
   selector: 'app-places',
-  imports: [FormsModule, RouterLink, Icon, Rating, TypeChip, PlaceThumb],
+  imports: [FormsModule, RouterLink, Icon, Rating, TypeChip, PlaceThumb, TripList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="sr-only">Meus lugares</h1>
     <div class="audience" role="tablist" aria-label="Visualização">
       <button type="button" role="tab" [attr.aria-selected]="view() === 'list'" (click)="setView('list')">Lista</button>
       <button type="button" role="tab" [attr.aria-selected]="view() === 'map'" (click)="setView('map')">Mapa</button>
+      <button type="button" role="tab" [attr.aria-selected]="view() === 'trips'" (click)="setView('trips')">Viagens</button>
     </div>
 
-    @if (loaded() && !all().length) {
+    @if (view() === 'trips') {
+      <app-trip-list />
+    } @else if (loaded() && !all().length) {
       <div class="empty">
         <p>Você ainda não registrou nenhum lugar.</p>
         <a class="button" routerLink="/new">Registrar o primeiro lugar</a>
@@ -75,6 +80,8 @@ const memory = { view: 'list' as 'list' | 'map', city: '', type: '', minRating: 
     }`,
 })
 export class PlacesPage {
+  /** Query param ?view=trips (link from the place form). */
+  readonly requestedView = input<string>('', { alias: 'view' });
   protected readonly types = TYPE_ENTRIES;
   protected readonly all = signal<Place[]>([]);
   protected readonly pending = signal<Set<string>>(new Set());
@@ -107,6 +114,7 @@ export class PlacesPage {
   });
 
   constructor() {
+    queueMicrotask(() => { if (this.requestedView() === 'trips') this.setView('trips'); });
     this.load();
     const sub = inject(SyncService).events.subscribe((e) => { if (e.type === 'ok') this.load(); });
     inject(DestroyRef).onDestroy(() => { sub.unsubscribe(); this.map?.remove(); });
@@ -132,7 +140,7 @@ export class PlacesPage {
     this.loaded.set(true);
   }
 
-  protected setView(v: 'list' | 'map'): void {
+  protected setView(v: View): void {
     memory.view = v;
     this.view.set(v);
   }

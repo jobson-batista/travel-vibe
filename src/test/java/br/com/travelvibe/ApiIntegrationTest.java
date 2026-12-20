@@ -306,4 +306,170 @@ class ApiIntegrationTest {
         assertThat(health.body()).isEqualTo("{\"status\":\"UP\"}");
         assertThat(new TestClient(port).get("/actuator/env").status()).isIn(401, 403, 404);
     }
+
+    // ---------- Trips, tips, "Quero ir", comments, recommendations ----------
+
+    /** Makes {@code a} and {@code b} accepted friends. */
+    void befriend(TestClient a, TestClient b) {
+        assertThat(a.post("/api/friendships", Map.of("email", emailOf(b))).status()).isEqualTo(202);
+        String id = b.get("/api/friendships").json().get("receivedRequests").get(0).get("friendshipId").asString();
+        assertThat(b.post("/api/friendships/" + id + "/accept", Map.of()).status()).isEqualTo(204);
+    }
+
+    String newPlace(TestClient c, String name) {
+        String id = UUID.randomUUID().toString();
+        assertThat(c.put("/api/places/" + id, place(name, Instant.now().minusSeconds(5))).status()).isEqualTo(201);
+        return id;
+    }
+
+    @Test
+    void tipsAndTripsAreSavedAndATripOfSomeoneElseIsIgnored() {
+        var ana = loggedIn("Olga");
+        var beto = loggedIn("Pedro");
+        var stranger = loggedIn("Quim");
+        befriend(ana, beto);
+
+        var trip = ana.post("/api/trips", Map.of("name", "Serra Gaúcha", "startedOn", "2026-01-10", "endedOn", "2026-01-15"));
+        assertThat(trip.status()).isEqualTo(201);
+        String tripId = trip.json().get("id").asString();
+        var otherTrip = stranger.post("/api/trips", Map.of("name", "Outra", "startedOn", "2026-01-10")).json().get("id").asString();
+        assertThat(ana.post("/api/trips", Map.of("name", "Ruim", "startedOn", "2026-01-10", "endedOn", "2026-01-01")).status())
+                .isEqualTo(400);
+
+        var body = place("Cantina", Instant.now().minusSeconds(5));
+        body.put("tipOrder", "Peça a sopa de capeletti");
+        body.put("tipAvoid", "Fim de semana lota");
+        body.put("priceLevel", 2);
+        body.put("bestTime", "Almoço");
+        body.put("tripId", tripId);
+        String id = UUID.randomUUID().toString();
+        var saved = ana.put("/api/places/" + id, body).json();
+        assertThat(saved.get("tipOrder").asString()).isEqualTo("Peça a sopa de capeletti");
+        assertThat(saved.get("priceLevel").asInt()).isEqualTo(2);
+        assertThat(saved.get("tripName").asString()).isEqualTo("Serra Gaúcha");
+
+        body.put("tripId", otherTrip);
+        body.put("updatedAt", Instant.now().toString());
+        var edited = ana.put("/api/places/" + id, body);
+        assertThat(edited.status()).isEqualTo(200);
+        assertThat(edited.json().get("tripId").isNull()).isTrue();
+        body.put("priceLevel", 9);
+        assertThat(ana.put("/api/places/" + id, body).status()).isEqualTo(400);
+
+        body.put("priceLevel", 2);
+        body.put("tripId", tripId);
+        body.put("updatedAt", Instant.now().plusMillis(1).toString());
+        ana.put("/api/places/" + id, body);
+        assertThat(ana.get("/api/trips").json().get(0).get("placeCount").asInt()).isEqualTo(1);
+        var seenByFriend = beto.get("/api/trips/" + tripId);
+        assertThat(seenByFriend.status()).isEqualTo(200);
+        assertThat(seenByFriend.json().get("places").get(0).get("name").asString()).isEqualTo("Cantina");
+        assertThat(seenByFriend.json().get("mine").asBoolean()).isFalse();
+        assertThat(stranger.get("/api/trips/" + tripId).status()).isEqualTo(404);
+        assertThat(beto.put("/api/trips/" + tripId, Map.of("name", "X", "startedOn", "2026-01-10")).status()).isEqualTo(404);
+        assertThat(beto.delete("/api/trips/" + tripId).status()).isEqualTo(404);
+
+        assertThat(ana.delete("/api/trips/" + tripId).status()).isEqualTo(204);
+        var after = ana.get("/api/places/" + id).json();
+        assertThat(after.get("tripId").isNull()).isTrue();
+        assertThat(after.get("tipAvoid").asString()).isEqualTo("Fim de semana lota");
+    }
+
+    @Test
+    void savedPlacesFollowTheFriendship() {
+        var ana = loggedIn("Rita");
+        var beto = loggedIn("Saulo");
+        var stranger = loggedIn("Tito");
+        String id = newPlace(ana, "Pousada");
+        assertThat(stranger.put("/api/saved/" + id, Map.of()).status()).isEqualTo(404);
+        befriend(ana, beto);
+
+        assertThat(beto.put("/api/saved/" + id, Map.of()).status()).isEqualTo(204);
+        assertThat(beto.put("/api/saved/" + id, Map.of()).status()).isEqualTo(204); // idempotent
+        var list = beto.get("/api/saved").json();
+        assertThat(list.size()).isEqualTo(1);
+        assertThat(list.get(0).get("saved").asBoolean()).isTrue();
+        assertThat(beto.get("/api/places/" + id).json().get("saved").asBoolean()).isTrue();
+        assertThat(ana.get("/api/places/" + id).json().get("saved").asBoolean()).isFalse();
+
+        var all = beto.get("/api/friends/places").json();
+        assertThat(all.size()).isEqualTo(1);
+        assertThat(all.get(0).get("authorName").asString()).isEqualTo("Rita");
+        assertThat(ana.get("/api/friends/places").json().size()).isZero();
+        assertThat(stranger.get("/api/friends/places").json().size()).isZero();
+
+        String friendshipId = beto.get("/api/friendships").json().get("friends").get(0).get("friendshipId").asString();
+        beto.delete("/api/friendships/" + friendshipId);
+        assertThat(beto.get("/api/saved").json().size()).isZero();
+        assertThat(beto.delete("/api/saved/" + id).status()).isEqualTo(204);
+    }
+
+    @Test
+    void commentsAreForFriendsAndDeletedByAuthorOrOwner() {
+        var ana = loggedIn("Ursula");
+        var beto = loggedIn("Vitor");
+        var carla = loggedIn("Wanda");
+        var stranger = loggedIn("Xavier");
+        befriend(ana, beto);
+        befriend(ana, carla);
+        String id = newPlace(ana, "Mirante");
+
+        assertThat(stranger.get("/api/places/" + id + "/comments").status()).isEqualTo(404);
+        assertThat(stranger.post("/api/places/" + id + "/comments", Map.of("text", "oi")).status()).isEqualTo(404);
+        assertThat(beto.post("/api/places/" + id + "/comments", Map.of("text", "  ")).status()).isEqualTo(400);
+        assertThat(beto.post("/api/places/" + id + "/comments", Map.of("text", "x".repeat(501))).status()).isEqualTo(400);
+
+        var c1 = beto.post("/api/places/" + id + "/comments", Map.of("text", "<b>Vista linda</b>"));
+        assertThat(c1.status()).isEqualTo(201);
+        String c1Id = c1.json().get("id").asString();
+        String c2Id = carla.post("/api/places/" + id + "/comments", Map.of("text", "Fui também")).json().get("id").asString();
+
+        var seenByCarla = carla.get("/api/places/" + id + "/comments").json();
+        assertThat(seenByCarla.size()).isEqualTo(2);
+        assertThat(seenByCarla.get(0).get("text").asString()).isEqualTo("<b>Vista linda</b>");
+        assertThat(seenByCarla.get(0).get("authorName").asString()).isEqualTo("Vitor");
+        assertThat(seenByCarla.get(0).get("canDelete").asBoolean()).isFalse();
+        assertThat(seenByCarla.toString()).doesNotContain("@test.com");
+        assertThat(ana.get("/api/places/" + id).json().get("commentCount").asInt()).isEqualTo(2);
+
+        assertThat(carla.delete("/api/comments/" + c1Id).status()).isEqualTo(404);
+        assertThat(stranger.delete("/api/comments/" + c1Id).status()).isEqualTo(404);
+        assertThat(beto.delete("/api/comments/" + c1Id).status()).isEqualTo(204);
+        assertThat(ana.delete("/api/comments/" + c2Id).status()).isEqualTo(204); // the place owner may remove any
+        assertThat(ana.get("/api/places/" + id + "/comments").json().size()).isZero();
+    }
+
+    @Test
+    void recommendationsNeverReachSomeoneWhoCannotSeeThePlace() {
+        var ana = loggedIn("Yara");
+        var beto = loggedIn("Zeca");
+        var carla = loggedIn("Alice");
+        befriend(ana, beto);
+        befriend(beto, carla); // Carla is not Ana's friend
+        String id = newPlace(ana, "Restaurante da Ana");
+
+        var recipients = beto.get("/api/places/" + id + "/recipients").json();
+        assertThat(recipients.size()).isZero(); // Carla cannot see Ana's place; Ana is the owner
+        var refused = beto.post("/api/recommendations", Map.of("placeId", id, "recipientIds", List.of(
+                carla.get("/api/me").json().get("id").asString())));
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(carla.get("/api/recommendations").json().size()).isZero();
+
+        String betoId = beto.get("/api/me").json().get("id").asString();
+        assertThat(ana.get("/api/places/" + id + "/recipients").json().get(0).get("userId").asString()).isEqualTo(betoId);
+        var sent = ana.post("/api/recommendations", Map.of("placeId", id, "recipientIds", List.of(betoId),
+                "message", "Quando passar em Recife, vai aqui"));
+        assertThat(sent.status()).isEqualTo(201);
+        ana.post("/api/recommendations", Map.of("placeId", id, "recipientIds", List.of(betoId), "message", "De novo"));
+
+        var inbox = beto.get("/api/recommendations").json();
+        assertThat(inbox.size()).isEqualTo(1);
+        assertThat(inbox.get(0).get("senderName").asString()).isEqualTo("Yara");
+        assertThat(inbox.get(0).get("message").asString()).isEqualTo("De novo");
+        assertThat(inbox.get(0).get("place").get("name").asString()).isEqualTo("Restaurante da Ana");
+        String recId = inbox.get(0).get("id").asString();
+        assertThat(carla.delete("/api/recommendations/" + recId).status()).isEqualTo(404);
+        assertThat(beto.delete("/api/recommendations/" + recId).status()).isEqualTo(204);
+        assertThat(beto.get("/api/recommendations").json().size()).isZero();
+    }
 }
