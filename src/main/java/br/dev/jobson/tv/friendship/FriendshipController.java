@@ -4,8 +4,6 @@ import br.dev.jobson.tv.common.BusinessException;
 import br.dev.jobson.tv.common.RateLimiter;
 import br.dev.jobson.tv.config.CurrentUser;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.Map;
 import java.util.UUID;
@@ -24,7 +22,15 @@ public class FriendshipController {
 
     private static final int MAX_REQUESTS = 30;
 
-    public record FriendRequest(@NotBlank @Email @Size(max = 254) String email) {}
+    /**
+     * {@code login}: the friend's email or username. {@code email} is the older field, still sent by app copies cached
+     * on phones before this change.
+     */
+    public record FriendRequest(@Size(max = 254) String login, @Size(max = 254) String email) {
+        String target() {
+            return login != null && !login.isBlank() ? login : email;
+        }
+    }
 
     private final FriendshipService service;
     private final RateLimiter rateLimiter;
@@ -43,13 +49,17 @@ public class FriendshipController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, String> request(@AuthenticationPrincipal CurrentUser me,
                                        @Valid @RequestBody FriendRequest request) {
+        String target = request.target();
+        if (target == null || target.isBlank()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Informe o e-mail ou o nome de usuário do amigo.");
+        }
         String key = "friendship:" + me.id();
         if (rateLimiter.isBlocked(key)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "Muitos pedidos. Tente mais tarde.");
         }
         rateLimiter.record(key, MAX_REQUESTS);
-        service.request(me.id(), request.email());
-        return Map.of("message", "Se esse e-mail tiver conta, a pessoa vai receber seu pedido.");
+        service.request(me.id(), target);
+        return Map.of("message", "Se existir uma conta com esse e-mail ou nome de usuário, a pessoa vai receber seu pedido.");
     }
 
     @PostMapping("/api/friendships/{id}/accept")

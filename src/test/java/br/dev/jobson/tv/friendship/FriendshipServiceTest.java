@@ -69,6 +69,21 @@ class FriendshipServiceTest {
     }
 
     @Test
+    void aRequestByUsernameFindsTheAccountWithOrWithoutTheAtSign() {
+        when(users.findByUsername("beto")).thenReturn(Optional.of(beto));
+        when(friendships.findPair(ana.getId(), beto.getId())).thenReturn(Optional.empty());
+        service.request(ana.getId(), " @Beto ");
+        verify(friendships).saveAndFlush(any());
+        verify(users, never()).findByEmail(any());
+
+        when(users.findByUsername("ninguem")).thenReturn(Optional.empty());
+        service.request(ana.getId(), "ninguem");
+        when(users.findByUsername("ana")).thenReturn(Optional.of(ana));
+        service.request(ana.getId(), "ana");
+        verify(friendships).saveAndFlush(any()); // still only the first one
+    }
+
+    @Test
     void crossedRequestsBecomeAFriendship() {
         Friendship fromBeto = new Friendship(beto.getId(), ana.getId(), NOW);
         when(users.findByEmail("beto@x.com")).thenReturn(Optional.of(beto));

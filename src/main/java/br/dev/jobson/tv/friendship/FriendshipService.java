@@ -3,6 +3,7 @@ package br.dev.jobson.tv.friendship;
 import br.dev.jobson.tv.common.NotFoundException;
 import br.dev.jobson.tv.user.User;
 import br.dev.jobson.tv.user.UserRepository;
+import br.dev.jobson.tv.user.Usernames;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
@@ -49,12 +50,14 @@ public class FriendshipService {
     }
 
     /**
-     * Sends a friend request by email. Never tells whether the email exists (prevents finding out who has an account).
+     * Sends a friend request by email or username (an "@" after the first character means email; "@ana" is the
+     * username "ana"). Never tells whether the account exists (prevents finding out who has one).
      * If the other person had already asked me, the friendship is accepted.
      */
     @Transactional
-    public void request(UUID me, String email) {
-        var target = users.findByEmail(email.trim().toLowerCase(Locale.ROOT));
+    public void request(UUID me, String login) {
+        String l = login.strip().toLowerCase(Locale.ROOT);
+        var target = l.indexOf('@') > 0 ? users.findByEmail(l) : users.findByUsername(Usernames.normalize(l));
         if (target.isEmpty() || target.get().getId().equals(me)) {
             return;
         }
@@ -94,7 +97,7 @@ public class FriendshipService {
         });
     }
 
-    /** Accepted friends and received requests. Sent requests are not listed, so they never reveal whether an email exists. */
+    /** Accepted friends and received requests. Sent requests are not listed, so they never reveal whether an account exists. */
     @Transactional(readOnly = true)
     public Friendships list(UUID me) {
         List<Friendship> all = friendships.involving(me);

@@ -171,6 +171,23 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void friendRequestByUsername() {
+        var ana = loggedIn("Paula");
+        var beto = loggedIn("Quim");
+        String username = beto.get("/api/me").json().get("username").asString();
+
+        var request = ana.post("/api/friendships", Map.of("login", "@" + username.toUpperCase()));
+        assertThat(request.status()).isEqualTo(202);
+        assertThat(beto.get("/api/friendships").json().get("receivedRequests").get(0).get("name").asString())
+                .isEqualTo("Paula");
+        // An unknown username gets the same answer; a request with nothing in it is a 400
+        var unknown = ana.post("/api/friendships", Map.of("login", "ninguem_" + UUID.randomUUID().toString().substring(0, 8)));
+        assertThat(unknown.status()).isEqualTo(202);
+        assertThat(unknown.body()).isEqualTo(request.body());
+        assertThat(ana.post("/api/friendships", Map.of("login", "  ")).status()).isEqualTo(400);
+    }
+
+    @Test
     void mutualFriendshipOpensFeedAndUnfriendingClosesIt() {
         var ana = loggedIn("Hana");
         var beto = loggedIn("Ivo");
