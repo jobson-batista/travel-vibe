@@ -1,0 +1,12 @@
+{
+  "name": "travel-vibe-pr-reviewer",
+  "private": true,
+  "type": "module",
+  "description": "Reviews a pull request with Claude after the tests pass and decides whether it can be merged.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0"
+  }
+}

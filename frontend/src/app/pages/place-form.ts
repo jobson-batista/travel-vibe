@@ -133,6 +133,8 @@ interface Thumb { key: string; src: string; remove: () => void; }
 })
 export class PlaceFormPage {
   readonly id = input<string>();
+  /** "Registrar lugar nesta viagem" opens the form with ?trip=<id>. */
+  readonly requestedTrip = input<string | undefined>(undefined, { alias: 'trip' });
   protected readonly types = TYPE_ENTRIES;
   protected readonly labels = RATING_LABELS;
   protected readonly maxPhotos = MAX_PHOTOS;
@@ -230,6 +232,7 @@ export class PlaceFormPage {
       this.tripId = found.tripId ?? null;
       this.pendingPhotos.set(await db.placePhotos(found.id));
     }
+    if (!found && this.requestedTrip()) this.tripId = this.requestedTrip()!;
     this.trips.set((await this.tripService.mine()).items);
     if (this.tripId && !this.trips().some((t) => t.id === this.tripId)) this.tripId = null;
     this.ready.set(true);

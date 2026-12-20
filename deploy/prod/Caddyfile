@@ -1,0 +1,14 @@
+# HTTPS for tv.jobson.dev.br with a Let's Encrypt certificate that Caddy gets and renews by itself.
+# Port 80 only answers the certificate challenge and redirects to HTTPS.
+{
+	admin off
+}
+
+tv.jobson.dev.br {
+	encode zstd gzip
+	reverse_proxy app:8080 {
+		# The client IP the app sees is the one Caddy received, never a header the client sent.
+		header_up X-Forwarded-For {remote_host}
+	}
+	header -Server
+}

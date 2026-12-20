@@ -1,0 +1,92 @@
+# After the "Testes" workflow passes on a pull request, Claude reviews it and the PR is merged automatically when the
+# review approves it (decision rules in .github/reviewer/review-pr.mjs). Otherwise the review is posted and the PR stays.
+#
+# Security (docs/SECURITY.md):
+# - workflow_run always runs this file and the reviewer script from main, never the PR's own code, so a PR cannot
+#   change how it is reviewed. PR text and diff are passed through files and env vars, never inside `run:` code.
+# - Only PRs from branches of this repository (people with write access); never forks.
+# - The merge uses --match-head-commit: a push after the tests is never merged unreviewed.
+# - After merging it starts deploy.yml (production).
+# - Needs the ANTHROPIC_API_KEY repository secret. Actions are pinned to a commit; the tag is in the comment.
+name: Revisão automática
+
+on:
+  workflow_run:
+    workflows: [Testes]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  review:
+    name: Revisar e decidir o merge
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # merge
+      actions: write # start the Deploy workflow after the merge
+      pull-requests: write # comment and merge
+    concurrency:
+      group: review-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Encontrar o pull request
+        id: pr
+        run: |
+          number=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" \
+            --jq '[.[] | select(.state == "open" and .base.ref == "main" and .head.repo.full_name == env.REPO)][0].number // empty')
+          if [ -z "$number" ]; then echo "Nenhum PR aberto para main com o commit $HEAD_SHA."; exit 0; fi
+          current=$(gh pr view "$number" --repo "$REPO" --json headRefOid --jq .headRefOid)
+          if [ "$current" != "$HEAD_SHA" ]; then echo "O PR recebeu commits novos; a próxima execução dos testes revisa."; exit 0; fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pr.outputs.number
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.pr.outputs.number
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: .github/reviewer/package-lock.json
+
+      - name: Revisar com o Claude
+        id: review
+        if: steps.pr.outputs.number
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::Cadastre o segredo ANTHROPIC_API_KEY no repositório."; exit 1; fi
+          npm ci --prefix .github/reviewer --no-audit --no-fund
+          gh pr diff "$NUMBER" --repo "$REPO" > "$RUNNER_TEMP/pr.diff"
+          export PR_TITLE="$(gh pr view "$NUMBER" --repo "$REPO" --json title --jq .title)"
+          export PR_BODY="$(gh pr view "$NUMBER" --repo "$REPO" --json body --jq .body)"
+          REPO_ROOT="$GITHUB_WORKSPACE" node .github/reviewer/review-pr.mjs "$RUNNER_TEMP/pr.diff" "$RUNNER_TEMP/review"
+          echo "merge=$(jq -r .merge "$RUNNER_TEMP/review/decision.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar a revisão
+        if: steps.review.outcome == 'success'
+        env:
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: gh pr comment "$NUMBER" --repo "$REPO" --body-file "$RUNNER_TEMP/review/review.md"
+
+      - name: Fazer o merge
+        if: steps.review.outputs.merge == 'true'
+        env:
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          gh pr merge "$NUMBER" --repo "$REPO" --merge --match-head-commit "$HEAD_SHA"
+          # A merge by GITHUB_TOKEN fires no push workflow; workflow_dispatch is the exception GitHub allows.
+          gh workflow run deploy.yml --repo "$REPO" --ref main

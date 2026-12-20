@@ -61,11 +61,79 @@ cd frontend && npm ci && npm start
 O código da interface fica em `frontend/`. O `src/main/resources/static/` não é versionado: o Dockerfile compila o Angular e copia o resultado para lá antes de gerar o jar. Todo o CSS fica em `frontend/src/styles.css`, porque a CSP bloqueia `<style>` inline.
 
 ### Testes
-Os testes de integração sobem um Postgres com Testcontainers (precisam do Docker):
+O backend tem testes unitários (regras de negócio, com Mockito, sem banco) e testes de integração (sobem um Postgres com Testcontainers, então precisam do Docker). O `verify` roda os dois e falha se a cobertura de linhas ou de desvios (if/else) ficar abaixo de 90%:
 
 ```bash
-./mvnw test
+./mvnw verify
 ```
+
+Só os testes unitários, rápidos e sem Docker:
+
+```bash
+./mvnw test -Dtest='!ApiIntegrationTest'
+```
+
+O frontend usa Vitest. Os testes cobrem as regras de `frontend/src/app/core/` (fila offline, sincronização, API, sessão, tema, distâncias e formatação) e falham abaixo de 90%:
+
+```bash
+cd frontend && npm test
+```
+
+Os relatórios de cobertura ficam em `target/site/jacoco/index.html` e `frontend/coverage/frontend/index.html`.
+
+### Pipeline de testes
+Todo pull request (e cada push na `main`) roda `.github/workflows/tests.yml` no GitHub Actions, com dois jobs: **Backend (Java)** (`./mvnw verify`) e **Frontend (Angular)** (`npm test` e `npm run build`). Os relatórios de cobertura ficam como artefatos da execução. Um terceiro job, **Revisor automático**, testa as regras do revisor abaixo sem chamar a API. Para impedir o merge com testes falhando, marque os jobs como obrigatórios em *Settings → Branches → Branch protection rules* da `main`.
+
+### Revisão automática e merge
+Quando o workflow **Testes** passa num pull request para a `main`, o `.github/workflows/review.yml` manda o diff ao Claude (`claude-opus-5-5`) junto com o `CLAUDE.md` e o `docs/SECURITY.md`. A revisão é publicada como comentário no PR. O merge é feito sozinho só quando:
+- o revisor aprova;
+- não aparece nenhum problema classificado como 🔴 (bloqueia) ou 🟠 (importante);
+- o diff coube inteiro na revisão (até cerca de 400 mil caracteres);
+- ninguém enviou commit novo depois dos testes.
+
+Fora disso, o PR fica aberto com o comentário. A regra está em `.github/reviewer/review-pr.mjs` (`decide`).
+
+Antes de funcionar, você precisa fazer duas coisas:
+1. Cadastrar o segredo `ANTHROPIC_API_KEY` em *Settings → Secrets and variables → Actions*, com uma chave criada no Console da Anthropic.
+2. Deixar o workflow na `main`, porque o GitHub só roda gatilhos `workflow_run` que já estão na branch principal.
+
+Cada revisão custa poucos centavos de dólar, conforme o tamanho do diff. Só PRs de branches deste repositório são revisados, nunca de forks. O revisor sempre usa a versão do script que está na `main`, então um PR não consegue mudar como ele mesmo é revisado.
+
+## Produção (https://tv.jobson.dev.br)
+Roda numa EC2 `t4g.small` (ARM) em us-east-2 com `deploy/prod/docker-compose.yml`: Caddy (HTTPS do Let's Encrypt), o app e o Postgres. Só as portas 80 e 443 ficam abertas. Não há SSH: o acesso é pelo **SSM Session Manager** no console da AWS.
+
+**Deploy automático:** cada merge na `main` roda o workflow **Deploy** (`.github/workflows/deploy.yml`). Ele faz assim:
+1. roda todos os testes;
+2. constrói a imagem ARM e envia ao ECR;
+3. manda a EC2 rodar `deploy.sh` pelo SSM;
+4. confere `https://tv.jobson.dev.br/actuator/health`.
+
+Se o app novo não ficar saudável, o servidor volta à versão anterior e o workflow falha. O merge feito pelo revisor automático também dispara o deploy.
+
+O GitHub entra na AWS por **OIDC**, sem chave guardada. O papel `travel-vibe-github-deploy` só aceita a branch `main` deste repositório e só pode:
+- enviar imagem ao ECR;
+- gravar em `deploy/` no bucket;
+- rodar comando nesta instância.
+
+As variáveis do repositório (Settings → Secrets and variables → Actions → Variables) são `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`, `ECR_REPOSITORY`, `DEPLOY_BUCKET` e `EC2_INSTANCE_ID`.
+
+**Recursos AWS:** criados por `deploy/aws/setup.sh`, que pode ser rodado de novo sem estragar nada (`INSTANCE_ID=i-... ./deploy/aws/setup.sh`, com `aws login` antes). As permissões ficam em `deploy/aws/policies/`. O script cria:
+- o repositório ECR;
+- o bucket S3 privado, que só aceita HTTPS;
+- a senha do banco no SSM Parameter Store, gerada sem passar pela tela;
+- os papéis IAM;
+- a regra de firewall;
+- o IP fixo (Elastic IP).
+
+A preparação da máquina (Docker, Compose, swap, atualizações de segurança e timer de backup) é feita uma vez com `deploy/prod/bootstrap.sh`.
+
+**Backup:** todo dia às 03:30 (horário de Brasília), `backup.sh` envia ao bucket um dump do banco, guardado por 30 dias, e sincroniza as fotos. Para restaurar, abra um terminal pelo Session Manager e rode:
+```bash
+sudo -i; cd /opt/travel-vibe
+aws s3 cp s3://<bucket>/backups/db/<arquivo>.dump - | docker compose exec -T db pg_restore -U travel -d travel --clean --if-exists
+```
+
+**DNS:** no Cloudflare, registro `A tv → 3.131.116.87`, só DNS (nuvem cinza). O IP é o Elastic IP da instância.
 
 ## Variáveis de ambiente
 | Variável | Padrão | Uso |

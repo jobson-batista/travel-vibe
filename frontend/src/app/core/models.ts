@@ -39,8 +39,19 @@ export interface Trip {
   endedOn: string | null;
   placeCount: number;
   mine: boolean;
+  /** I created it or was added, so my places can go in it. */
+  canPost?: boolean;
   authorName: string | null;
   places: Place[] | null;
+  members?: TripMember[] | null;
+}
+
+export interface TripMember {
+  userId: string;
+  name: string;
+  avatarId: string | null;
+  owner: boolean;
+  me: boolean;
 }
 
 export interface PlaceComment {
@@ -69,6 +80,7 @@ export interface Recommendation {
 export interface Me {
   id: string;
   name: string;
+  username: string;
   email: string;
   avatarId?: string | null;
 }

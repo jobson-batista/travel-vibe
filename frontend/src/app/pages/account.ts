@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { api, ApiError } from '../core/api';
 import * as db from '../core/db';
 import { squareAvatar } from '../core/format';
@@ -12,7 +13,7 @@ import { ThemeSwitch } from '../shared/theme-switch';
 
 @Component({
   selector: 'app-account',
-  imports: [Avatar, FriendRequestForm, Icon, ThemeSwitch],
+  imports: [RouterLink, Avatar, FriendRequestForm, Icon, ThemeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="profile">
@@ -25,13 +26,17 @@ import { ThemeSwitch } from '../shared/theme-switch';
         <input #file type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="pick(file)" />
       </div>
       <h1 class="title">{{ session.me()?.name }}</h1>
+      @if (session.me()?.username; as u) { <p class="handle">&#64;{{ u }}</p> }
       <p class="muted">{{ session.me()?.email }}</p>
       @if (busy()) {
         <p class="muted small" role="status">Enviando foto…</p>
       } @else if (session.me()?.avatarId) {
         <button type="button" class="link-button small" (click)="removePhoto()">Remover foto</button>
       }
-      <button type="button" class="button secondary" (click)="session.signOut()">Sair</button>
+      <div class="profile-actions">
+        <a class="button secondary" routerLink="/account/edit">Editar perfil</a>
+        <button type="button" class="button secondary" (click)="session.signOut()">Sair</button>
+      </div>
     </section>
 
     <section class="box">

@@ -13,6 +13,7 @@ data/
 
 # Angular
 frontend/node_modules/
+.github/reviewer/node_modules/
 frontend/dist/
 frontend/.angular/
 # Backup local do frontend antigo

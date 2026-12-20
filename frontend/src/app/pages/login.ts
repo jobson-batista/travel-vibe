@@ -24,10 +24,24 @@ import { ThemeSwitch } from '../shared/theme-switch';
           <small>É o que seus amigos vão ver.</small>
         </div>
       }
-      <div class="field">
-        <label for="email">E-mail</label>
-        <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" [(ngModel)]="email" />
-      </div>
+      @if (signup()) {
+        <div class="field">
+          <label for="username">Nome de usuário</label>
+          <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"
+                 required maxlength="31" placeholder="ex.: ana.viaja" [(ngModel)]="username" />
+          <small>Serve para entrar, no lugar do e-mail. Letras sem acento, números, ponto ou _.</small>
+        </div>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" [(ngModel)]="email" />
+        </div>
+      } @else {
+        <div class="field">
+          <label for="login">E-mail ou nome de usuário</label>
+          <input id="login" name="login" autocomplete="username" autocapitalize="none" spellcheck="false"
+                 required maxlength="254" [(ngModel)]="email" />
+        </div>
+      }
       <div class="field">
         <label for="password">Senha</label>
         <input id="password" name="password" type="password" required maxlength="128"
@@ -49,6 +63,7 @@ export class LoginPage {
   readonly mode = input<'login' | 'signup'>('login');
   protected readonly signup = computed(() => this.mode() === 'signup');
   protected name = '';
+  protected username = '';
   protected email = '';
   protected password = '';
   protected readonly error = signal('');
@@ -60,8 +75,9 @@ export class LoginPage {
     this.error.set('');
     this.busy.set(true);
     try {
-      const body: Record<string, string> = { email: this.email, password: this.password };
-      if (this.signup()) body['name'] = this.name;
+      const body: Record<string, string> = this.signup()
+        ? { name: this.name, username: this.username, email: this.email, password: this.password }
+        : { login: this.email, password: this.password };
       const me = await api.post<Me>(this.signup() ? '/api/auth/signup' : '/api/auth/login', body);
       await this.session.signIn(me);
       this.router.navigateByUrl('/places');

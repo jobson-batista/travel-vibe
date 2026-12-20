@@ -110,6 +110,39 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runner": "vitest",
+            "tsConfig": "tsconfig.spec.json",
+            "buildTarget": "::development",
+            "setupFiles": [
+              "src/test-setup.ts"
+            ],
+            "watch": false,
+            "coverage": true,
+            "coverageInclude": [
+              "src/app/core/**/*.ts"
+            ],
+            "coverageExclude": [
+              "src/app/core/models.ts",
+              "src/app/core/map.ts",
+              "src/app/core/build-info.ts",
+              "src/**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "text-summary",
+              "html",
+              "lcovonly"
+            ],
+            "coverageThresholds": {
+              "statements": 90,
+              "branches": 90,
+              "functions": 90,
+              "lines": 90
+            }
+          }
         }
       }
     }
