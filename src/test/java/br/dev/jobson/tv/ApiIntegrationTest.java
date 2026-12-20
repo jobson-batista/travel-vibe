@@ -6,6 +6,8 @@ import static org.mockito.Mockito.when;
 
 import br.dev.jobson.tv.geo.GeoResult;
 import br.dev.jobson.tv.geo.Geocoder;
+import br.dev.jobson.tv.support.SupportCategory;
+import br.dev.jobson.tv.support.SupportMessageRepository;
 import br.dev.jobson.tv.user.User;
 import br.dev.jobson.tv.user.UserRepository;
 import java.time.Instant;
@@ -47,6 +49,9 @@ class ApiIntegrationTest {
 
     @Autowired
     PasswordEncoder passwordEncoder;
+
+    @Autowired
+    SupportMessageRepository supportMessages;
 
     @MockitoBean
     Geocoder geocoder;
@@ -331,6 +336,60 @@ class ApiIntegrationTest {
     // ---------- Trips, tips, "Quero ir", comments, recommendations ----------
 
     /** Makes {@code a} and {@code b} accepted friends. */
+    @Test
+    void welcomeScreensAreMarkedOnceForTheAccount() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        var c = new TestClient(port);
+        c.fetchCsrf();
+        var created = c.post("/api/auth/signup", Map.of("name", "Eva", "username", "eva_" + suffix,
+                "email", "eva-" + suffix + "@test.com", "password", PASSWORD));
+        assertThat(created.status()).isEqualTo(201);
+        assertThat(created.json().get("onboarded").asBoolean()).isFalse();
+
+        var done = c.put("/api/me/onboarding", Map.of());
+        assertThat(done.status()).isEqualTo(200);
+        assertThat(done.json().get("onboarded").asBoolean()).isTrue();
+        assertThat(c.put("/api/me/onboarding", Map.of()).status()).isEqualTo(200);
+        // Another device signs in to the same account: the screens are not shown again.
+        assertThat(loginAs("eva_" + suffix, PASSWORD, 200).get("/api/me").json().get("onboarded").asBoolean())
+                .isTrue();
+
+        var anonymous = new TestClient(port);
+        anonymous.fetchCsrf();
+        assertThat(anonymous.put("/api/me/onboarding", Map.of()).status()).isEqualTo(401);
+    }
+
+    @Test
+    void supportMessagesAreSavedForTheSignedInUser() {
+        var ana = loggedIn("Ana");
+        String id = ana.get("/api/me").json().get("id").asString();
+
+        var sent = ana.post("/api/support-messages", Map.of("category", "PROBLEM",
+                "message", "O mapa não abre no celular", "appVersion", "abc1234-20-12-2026"));
+        assertThat(sent.status()).isEqualTo(201);
+        var saved = supportMessages.findById(UUID.fromString(sent.json().get("id").asString())).orElseThrow();
+        assertThat(saved.getUserId()).hasToString(id);
+        assertThat(saved.getCategory()).isEqualTo(SupportCategory.PROBLEM);
+        assertThat(saved.getMessage()).isEqualTo("O mapa não abre no celular");
+        assertThat(saved.getAppVersion()).isEqualTo("abc1234-20-12-2026");
+
+        assertThat(ana.post("/api/support-messages", Map.of("category", "COMPLAINT",
+                "message", "Tipo que não existe")).status()).isEqualTo(400);
+        assertThat(ana.post("/api/support-messages", Map.of("message", "Sem tipo nenhum aqui")).status())
+                .isEqualTo(400);
+        assertThat(ana.post("/api/support-messages", Map.of("category", "QUESTION", "message", "curta"))
+                .json().get("error").asString()).contains("pelo menos 10");
+
+        var anonymous = new TestClient(port);
+        anonymous.fetchCsrf();
+        assertThat(anonymous.post("/api/support-messages", Map.of("category", "QUESTION",
+                "message", "Mensagem sem login")).status()).isEqualTo(401);
+        ana.dropCsrf();
+        assertThat(ana.post("/api/support-messages", Map.of("category", "QUESTION",
+                "message", "Mensagem sem o token CSRF")).status()).isEqualTo(403);
+        assertThat(supportMessages.findByUserId(UUID.fromString(id))).hasSize(1);
+    }
+
     void befriend(TestClient a, TestClient b) {
         assertThat(a.post("/api/friendships", Map.of("email", emailOf(b))).status()).isEqualTo(202);
         String id = b.get("/api/friendships").json().get("receivedRequests").get(0).get("friendshipId").asString();

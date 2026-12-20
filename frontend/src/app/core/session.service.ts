@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { api, ApiError, forgetToken } from './api';
 import * as db from './db';
@@ -10,6 +10,8 @@ import { UiService } from './ui.service';
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   readonly me = signal<Me | null>(null);
+  /** The welcome screens are due: a new account that has not finished or skipped them yet. */
+  readonly needsOnboarding = computed(() => this.me()?.onboarded === false);
   private readonly sync = inject(SyncService);
   private readonly ui = inject(UiService);
   private readonly router = inject(Router);
@@ -50,6 +52,19 @@ export class SessionService {
   async update(me: Me): Promise<void> {
     await db.cachePut('me', me);
     this.me.set(me);
+  }
+
+  /**
+   * The welcome screens were finished or skipped. Saved on the device first, so they do not come back here; the
+   * server keeps it for the other devices. Offline, only the device knows, and the server asks again later.
+   */
+  async finishOnboarding(): Promise<void> {
+    const me = this.me();
+    if (!me || me.onboarded !== false) return;
+    await this.update({ ...me, onboarded: true });
+    try {
+      await this.update(await api.put<Me>('/api/me/onboarding', {}));
+    } catch { /* offline or server error: the device copy is enough for now */ }
   }
 
   /** Session ended on the server: go to the login without deleting the offline queue. */

@@ -37,6 +37,8 @@ O usuário viaja de carro várias vezes por mês e quer registrar os lugares que
 | RF24 | **Data e hora dos comentários** (20/12/2026): cada comentário mostra quando foi escrito ("hoje às 14:35", "ontem às 9:05", "12 jan às 18:20"). |
 | RF25 | **Viagem com amigos** (20/12/2026): quem criou a viagem adiciona amigos pelo nome de usuário ou e-mail; eles registram os próprios lugares na viagem, e podem sair dela. |
 | RF26 | **Convite de amizade pelo nome de usuário** (20/12/2026): o pedido de amizade aceita o nome de usuário (com ou sem `@`) ou o e-mail. A resposta é sempre a mesma, exista ou não a conta. |
+| RF27 | **Boas-vindas** (20/12/2026): uma conta nova vê, uma vez, quatro telas curtas (registrar, offline, amigos e viagens, explorar), com "Pular" sempre à mão. Terminar ou pular vale para todos os aparelhos. |
+| RF28 | **Ajuda** (20/12/2026): tela com perguntas frequentes (funcionam offline), botão para rever as boas-vindas e formulário "Fale com a gente" (dúvida, problema ou sugestão), guardado no banco. Sem internet, o rascunho fica no aparelho. |
 
 ## Pontos em aberto
 - Tecnologias (frontend, backend, banco, armazenamento das fotos) e onde hospedar.

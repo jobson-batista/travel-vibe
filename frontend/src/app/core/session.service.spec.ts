@@ -78,6 +78,40 @@ describe('SessionService', () => {
     expect((await db.cacheGet<Me>('me'))?.name).toBe('Ana Souza');
   });
 
+  it('asks for the welcome screens only for an account that never finished them', async () => {
+    expect(session.needsOnboarding()).toBe(false);
+    await session.update(ana); // saved by an older version: no flag, nothing to show
+    expect(session.needsOnboarding()).toBe(false);
+    await session.update({ ...ana, onboarded: false });
+    expect(session.needsOnboarding()).toBe(true);
+  });
+
+  it('marks the welcome screens as seen on the device and on the server', async () => {
+    const calls = fakeServer(() => json({ ...ana, onboarded: true, name: 'Ana Souza' }));
+    await session.update({ ...ana, onboarded: false });
+    await session.finishOnboarding();
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['PUT /api/me/onboarding']);
+    expect(session.needsOnboarding()).toBe(false);
+    expect(session.me()?.name).toBe('Ana Souza');
+    expect((await db.cacheGet<Me>('me'))?.onboarded).toBe(true);
+    await session.finishOnboarding(); // already seen: nothing more to send
+    expect(calls).toHaveLength(1);
+  });
+
+  it('keeps the welcome screens as seen on the device when the server cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    await session.update({ ...ana, onboarded: false });
+    await session.finishOnboarding();
+    expect(session.needsOnboarding()).toBe(false);
+    expect((await db.cacheGet<Me>('me'))?.onboarded).toBe(true);
+  });
+
+  it('does nothing about the welcome screens when nobody is signed in', async () => {
+    const calls = fakeServer();
+    await session.finishOnboarding();
+    expect(calls).toHaveLength(0);
+  });
+
   it('sends to the login when the session expires, once, keeping the queue', async () => {
     session.expire(); // nobody signed in: nothing to do
     expect(ui.showToast).not.toHaveBeenCalled();
