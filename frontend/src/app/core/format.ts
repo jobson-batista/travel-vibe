@@ -15,6 +15,23 @@ export function formatDate(iso: string): string {
   return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`;
 }
 
+/** Date and time of a moment, short and in local time: "hoje às 14:35", "ontem às 9:05", "12 jan às 18:20". */
+export function formatDateTime(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const time = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86400000);
+  if (days === 0) return `hoje às ${time}`;
+  if (days === 1) return `ontem às ${time}`;
+  const date = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return d.getFullYear() === now.getFullYear() ? `${date} às ${time}` : `${date} ${d.getFullYear()} às ${time}`;
+}
+
+/** Full date and time, for the tooltip: "20/12/2026 14:35". */
+export const fullDateTime = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
 export function localToday(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

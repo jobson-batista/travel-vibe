@@ -20,6 +20,9 @@ public class User {
     @Column(nullable = false, length = 60)
     private String name;
 
+    @Column(nullable = false, length = 30)
+    private String username;
+
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -34,10 +37,11 @@ public class User {
 
     protected User() {}
 
-    public User(String email, String name, String passwordHash, Instant createdAt) {
+    public User(String email, String name, String username, String passwordHash, Instant createdAt) {
         this.id = UUID.randomUUID();
         this.email = email;
         this.name = name;
+        this.username = username;
         this.passwordHash = passwordHash;
         this.createdAt = createdAt;
     }
@@ -45,10 +49,21 @@ public class User {
     public UUID getId() { return id; }
     public String getEmail() { return email; }
     public String getName() { return name; }
+    public String getUsername() { return username; }
     public String getPasswordHash() { return passwordHash; }
     public Instant getCreatedAt() { return createdAt; }
     public UUID getAvatarId() { return avatarId; }
     public String getAvatarType() { return avatarType; }
+
+    public void updateProfile(String name, String username, String email) {
+        this.name = name;
+        this.username = username;
+        this.email = email;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 
     public void changeAvatar(UUID id, String contentType) {
         this.avatarId = id;

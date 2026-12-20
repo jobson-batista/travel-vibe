@@ -4,9 +4,10 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError } from '../core/api';
 import { plural } from '../core/format';
 import { L, createMap } from '../core/map';
-import { Trip } from '../core/models';
+import { Trip, TripMember } from '../core/models';
 import { TripsService } from '../core/trips.service';
 import { UiService } from '../core/ui.service';
+import { Avatar } from '../shared/avatar';
 import { Icon } from '../shared/icon';
 import { PlaceRow } from '../shared/place-row';
 import { tripDates } from '../shared/trip-list';
@@ -14,11 +15,11 @@ import { tripDates } from '../shared/trip-list';
 /** A trip: its places in visit order, drawn as a route on the map. Mine or an accepted friend's. */
 @Component({
   selector: 'app-trip',
-  imports: [FormsModule, RouterLink, Icon, PlaceRow],
+  imports: [FormsModule, RouterLink, Avatar, Icon, PlaceRow],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (trip(); as t) {
-      <a class="back" [routerLink]="t.mine ? '/places' : '/feed'" [queryParams]="t.mine ? { view: 'trips' } : {}"><app-icon name="BACK" />Voltar</a>
+      <a class="back" [routerLink]="t.canPost ? '/places' : '/feed'" [queryParams]="t.canPost ? { view: 'trips' } : {}"><app-icon name="BACK" />Voltar</a>
       @if (editing()) {
         <form class="box form" (ngSubmit)="save(t)">
           <h2>Editar viagem</h2>
@@ -36,6 +37,9 @@ import { tripDates } from '../shared/trip-list';
         <h1 class="title">{{ t.name }}</h1>
         <p class="muted">{{ dates(t) }} · {{ count(t) }}{{ t.mine ? '' : ' · de ' + t.authorName }}</p>
       }
+      @if (t.canPost && !editing()) {
+        <a class="button wide" routerLink="/new" [queryParams]="{ trip: t.id }"><app-icon name="PLUS" />Registrar lugar nesta viagem</a>
+      }
       @if (t.places?.length) {
         <div class="map large-ish" #mapArea></div>
         <ol class="place-list trip-stops">
@@ -44,8 +48,39 @@ import { tripDates } from '../shared/trip-list';
       } @else {
         <p class="empty">Nenhum lugar nesta viagem ainda. Ao registrar um lugar, escolha esta viagem no formulário.</p>
       }
+      @if (t.members?.length) {
+        <section class="box trip-people" aria-labelledby="people-title">
+          <h2 id="people-title">Quem está na viagem</h2>
+          <ul class="people">
+            @for (m of t.members; track m.userId) {
+              <li>
+                <app-avatar [name]="m.name" [photo]="m.avatarId" />
+                <span class="person">{{ m.me ? 'Você' : m.name }}@if (m.owner) { <span class="muted small"> · criou a viagem</span> }</span>
+                @if (!m.owner && t.mine) {
+                  <button type="button" class="button small secondary" (click)="removeMember(t, m)">Tirar</button>
+                } @else if (!m.owner && m.me) {
+                  <button type="button" class="button small secondary" (click)="removeMember(t, m)">Sair</button>
+                }
+              </li>
+            }
+          </ul>
+          @if (t.mine) {
+            <form class="form add-member" (ngSubmit)="addMember(t)">
+              <div class="field">
+                <label for="member-login">Chamar um amigo</label>
+                <input id="member-login" name="login" autocomplete="off" autocapitalize="none" spellcheck="false"
+                       required maxlength="254" placeholder="nome de usuário ou e-mail" [(ngModel)]="memberLogin" />
+                <small>Só amigos aprovados. Quem entra pode registrar os próprios lugares nesta viagem.</small>
+              </div>
+              <button type="submit" class="button" [disabled]="busy() || !memberLogin.trim()">Adicionar</button>
+            </form>
+          } @else {
+            <p class="muted small">Cada lugar aparece para os amigos de quem registrou.</p>
+          }
+        </section>
+      }
       @if (t.mine && !editing()) {
-        <p class="muted small">Seus amigos aprovados também veem esta viagem.</p>
+        <p class="muted small">Seus amigos aprovados e os amigos de quem está na viagem também a veem.</p>
         <div class="actions">
           <button type="button" class="button secondary" (click)="edit(t)">Editar</button>
           <button type="button" class="button text-danger" (click)="remove(t)">Excluir viagem</button>
@@ -68,6 +103,7 @@ export class TripPage {
   protected name = '';
   protected startedOn = '';
   protected endedOn = '';
+  protected memberLogin = '';
   private readonly mapArea = viewChild<ElementRef<HTMLElement>>('mapArea');
   private map?: L.Map;
 
@@ -128,6 +164,46 @@ export class TripPage {
       const err = e as ApiError;
       this.ui.showToast(err.offline ? 'Sem conexão. Tente quando estiver online.' : err.message, 'error');
     }
+  }
+
+  protected async addMember(t: Trip): Promise<void> {
+    this.busy.set(true);
+    try {
+      const before = t.members?.length ?? 0;
+      const updated = await this.service.addMember(t.id, this.memberLogin.trim());
+      this.trip.set(updated);
+      this.memberLogin = '';
+      const added = updated.members?.at(-1);
+      this.ui.showToast((updated.members?.length ?? 0) > before && added ? `${added.name} entrou na viagem.` : 'Essa pessoa já está na viagem.', 'ok');
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async removeMember(t: Trip, m: TripMember): Promise<void> {
+    const text = m.me
+      ? `Sair da viagem "${t.name}"? Os lugares que você registrou nela continuam seus, só deixam de fazer parte da viagem.`
+      : `Tirar ${m.name} da viagem? Os lugares dessa pessoa continuam registrados, só deixam de fazer parte da viagem.`;
+    if (!(await this.ui.confirm(text, m.me ? 'Sair da viagem' : 'Tirar da viagem'))) return;
+    try {
+      await this.service.removeMember(t.id, m.userId);
+      if (m.me) {
+        this.ui.showToast('Você saiu da viagem.', 'ok');
+        this.router.navigate(['/places'], { queryParams: { view: 'trips' } });
+      } else {
+        this.ui.showToast(`${m.name} saiu da viagem.`, 'ok');
+        await this.load(t.id);
+      }
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+
+  private fail(e: unknown): void {
+    const err = e as ApiError;
+    this.ui.showToast(err.offline ? 'Sem conexão. Tente quando estiver online.' : err.message, 'error');
   }
 
   protected dates = tripDates;

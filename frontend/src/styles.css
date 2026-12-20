@@ -215,7 +215,8 @@ main { max-width: 600px; margin: 0 auto; padding: 0.25rem 1rem calc(96px + env(s
 }
 
 .form { display: grid; gap: 1rem; }
-.field { display: grid; gap: 0.35rem; }
+.field { display: grid; gap: 0.5rem; }
+.field small { margin-top: -0.1rem; }
 .field label, .field .label { font-weight: 600; font-size: var(--t-xs); color: var(--muted); }
 .field small { color: var(--muted); font-size: var(--t-xs); }
 input, select, textarea {
@@ -230,8 +231,13 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: var(--date-icon-
 .hidden-input { display: none; }
 
 .box { display: grid; gap: 0.9rem; margin: 0 0 1rem; padding: 1rem; border: 0; border-radius: var(--radius); background: var(--surface); }
-.box legend { float: left; width: 100%; padding: 0; font-weight: 700; font-size: var(--t-md); }
-.box legend + * { clear: both; }
+/* Section titles of the forms. Safari draws a fieldset's legend on top of its border (even floated, in a grid),
+   so the legend is taken out of that slot and placed inside the card, with room reserved above the content. */
+fieldset.box { position: relative; min-width: 0; padding-top: calc(1rem + 1.3 * var(--t-md) + 0.9rem); }
+.box legend {
+  position: absolute; top: 1rem; left: 1rem; right: 1rem; padding: 0;
+  font-weight: 700; font-size: var(--t-md); line-height: 1.3;
+}
 .box h2 { margin: 0; }
 .box .field input, .box .field textarea, .box .address-search input { background: var(--bg); }
 
@@ -361,6 +367,12 @@ app-place-detail > .muted.small { margin-top: 0.5rem; }
 .comment-list li { display: flex; gap: 0.65rem; align-items: flex-start; }
 .comment-list .avatar { width: 32px; height: 32px; font-size: var(--t-xs); }
 .comment-body { min-width: 0; display: grid; gap: 0.1rem; }
+.trip-people { margin-top: 1rem; }
+.trip-people .people li { min-height: 48px; }
+.add-member { gap: 0.6rem; }
+.add-member .button { justify-self: start; }
+.comment-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; }
+.comment-head time { font-size: var(--t-xs); }
 .comment-body p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment-body .link-button { justify-self: start; min-height: 32px; font-size: var(--t-xs); color: var(--muted); }
 .comment-form { display: grid; gap: 0.5rem; }
@@ -425,7 +437,8 @@ app-place-detail > .muted.small { margin-top: 0.5rem; }
 /* ---------- Account ---------- */
 .profile { display: grid; justify-items: center; gap: 0.25rem; padding: 1.5rem 0; text-align: center; }
 .profile .title { margin-top: 0.5rem; }
-.profile .button { margin-top: 0.75rem; }
+.profile .handle { margin: 0; font-weight: 600; }
+.profile-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
 .people { list-style: none; margin: 0; padding: 0; display: grid; }
 .people li { display: flex; align-items: center; gap: 0.65rem; padding: 0.5rem 0; }
 .people .person { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }

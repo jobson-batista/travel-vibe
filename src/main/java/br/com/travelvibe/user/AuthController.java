@@ -44,16 +44,22 @@ public class AuthController {
 
     public record SignupRequest(
             @NotBlank @Size(min = 2, max = 60) String name,
+            @NotBlank @Size(max = 31) String username,
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Size(min = 10, max = 128) String password) {}
 
+    /**
+     * {@code login} is the email or the username. {@code email} is the field name used before usernames existed;
+     * an app version still cached on a phone sends it, so it is still accepted.
+     */
     public record LoginRequest(
-            @NotBlank @Size(max = 254) String email,
+            @Size(max = 254) String login,
+            @Size(max = 254) String email,
             @NotBlank @Size(max = 128) String password) {}
 
-    public record MeResponse(String id, String name, String email, String avatarId) {
+    public record MeResponse(String id, String name, String username, String email, String avatarId) {
         public static MeResponse of(User u) {
-            return new MeResponse(u.getId().toString(), u.getName(), u.getEmail(),
+            return new MeResponse(u.getId().toString(), u.getName(), u.getUsername(), u.getEmail(),
                     u.getAvatarId() == null ? null : u.getAvatarId().toString());
         }
     }
@@ -96,14 +102,19 @@ public class AuthController {
         rateLimiter.record(key, MAX_SIGNUPS_PER_IP);
 
         String email = request.email().trim().toLowerCase(Locale.ROOT);
+        String username = Usernames.check(request.username());
         if (users.findByEmail(email).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, "Este e-mail já está cadastrado.");
         }
-        User u = new User(email, request.name().trim(), passwordEncoder.encode(request.password()), clock.instant());
+        if (users.findByUsername(username).isPresent()) {
+            throw new BusinessException(HttpStatus.CONFLICT, Usernames.TAKEN);
+        }
+        User u = new User(email, request.name().trim(), username, passwordEncoder.encode(request.password()),
+                clock.instant());
         try {
             users.saveAndFlush(u);
         } catch (DataIntegrityViolationException e) {
-            throw new BusinessException(HttpStatus.CONFLICT, "Este e-mail já está cadastrado.");
+            throw new BusinessException(HttpStatus.CONFLICT, "Este e-mail ou nome de usuário já está cadastrado.");
         }
         log.info("User signed up: userId={}", u.getId());
         startSession(u, req, res);
@@ -113,9 +124,13 @@ public class AuthController {
     @PostMapping("/api/auth/login")
     public MeResponse login(@Valid @RequestBody LoginRequest request,
                             HttpServletRequest req, HttpServletResponse res) {
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        String given = request.login() != null && !request.login().isBlank() ? request.login() : request.email();
+        if (given == null || given.isBlank()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Informe o e-mail ou o nome de usuário.");
+        }
+        String login = given.strip().toLowerCase(Locale.ROOT);
         String ip = req.getRemoteAddr();
-        String accountKey = "login:" + ip + ":" + email;
+        String accountKey = "login:" + ip + ":" + login;
         String ipKey = "login-ip:" + ip;
         if (rateLimiter.isBlocked(accountKey) || rateLimiter.isBlocked(ipKey)) {
             log.warn("Login blocked after too many attempts: ip={}", ip);
@@ -123,14 +138,16 @@ public class AuthController {
                     "Muitas tentativas. Aguarde alguns minutos e tente de novo.");
         }
 
-        Optional<User> user = users.findByEmail(email);
+        // An email has "@" after its first character; a username never does (a leading "@" is just a habit).
+        Optional<User> user = login.indexOf('@') > 0
+                ? users.findByEmail(login) : users.findByUsername(Usernames.normalize(login));
         boolean ok = passwordEncoder.matches(request.password(), user.map(User::getPasswordHash).orElse(dummyHash))
                 && user.isPresent();
         if (!ok) {
             rateLimiter.record(accountKey, props.loginMaxAttempts());
             rateLimiter.record(ipKey, props.loginMaxAttempts() * 4);
             log.warn("Failed login: ip={}", ip);
-            throw new BusinessException(HttpStatus.UNAUTHORIZED, "E-mail ou senha incorretos.");
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "Usuário, e-mail ou senha incorretos.");
         }
         rateLimiter.reset(accountKey);
         User u = user.get();
@@ -152,7 +169,8 @@ public class AuthController {
         return MeResponse.of(u);
     }
 
-    private void startSession(User u, HttpServletRequest req, HttpServletResponse res) {
+    /** Puts the user in the session; also used after a profile change so the session holds the new name. */
+    void startSession(User u, HttpServletRequest req, HttpServletResponse res) {
         // New session id on every login (prevents session fixation).
         if (req.getSession(false) != null) {
             req.changeSessionId();

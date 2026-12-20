@@ -58,6 +58,10 @@ Nome "travel vibe" em minúsculas, desenhado com traço grosso de pontas redonda
 - **Meus lugares:** abas de texto "Lista | Mapa", filtros em pílulas e uma linha por lugar com miniatura arredondada.
 - **Registrar:** botão central branco na navegação. Formulário em blocos escuros, na ordem onde → o quê → o que achou → fotos.
 
+## Formulários (20/12/2026)
+- O título de cada seção (o `legend` do `fieldset`) fica **dentro** do cartão cinza, com respiro antes do primeiro campo. No iPhone o Safari desenhava o título em cima da borda do cartão; agora ele é posicionado à parte, igual em todos os navegadores.
+- Entre o rótulo e o campo há 0,5rem (antes 0,35rem, que ficava colado no celular).
+
 ## Telas novas (20/12/2026)
 - **Explorar** (barra de baixo, entre Lugares e o botão central): abas Perto, Quero ir e Cidades. "Perto" lista por distância com botões Google Maps e Waze; "Cidades" agrupa em Comer e beber, Dormir, Visitar e fazer.
 - **Amigos**: abas Recentes (feed, com "Recomendados para você" no topo) e Mapa (todos os lugares dos amigos, com filtros).

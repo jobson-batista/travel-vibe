@@ -4,6 +4,7 @@ import { api, ApiError } from '../core/api';
 import { PlaceComment } from '../core/models';
 import { SessionService } from '../core/session.service';
 import { UiService } from '../core/ui.service';
+import { formatDateTime, fullDateTime } from '../core/format';
 import { Avatar } from './avatar';
 
 /** Comments on a place: the owner and their accepted friends read and write; text is shown as text, never HTML. */
@@ -25,7 +26,10 @@ import { Avatar } from './avatar';
             <li>
               <app-avatar [name]="c.authorName" [photo]="c.authorAvatar" />
               <div class="comment-body">
-                <strong>{{ c.mine ? 'Você' : c.authorName }}</strong>
+                <span class="comment-head">
+                  <strong>{{ c.mine ? 'Você' : c.authorName }}</strong>
+                  <time class="muted" [attr.datetime]="c.createdAt" [title]="full(c.createdAt)">{{ when(c.createdAt) }}</time>
+                </span>
                 <p>{{ c.text }}</p>
                 @if (c.canDelete) { <button type="button" class="link-button small" (click)="remove(c)">Apagar</button> }
               </div>
@@ -41,6 +45,8 @@ import { Avatar } from './avatar';
     </section>`,
 })
 export class Comments {
+  protected readonly when = formatDateTime;
+  protected readonly full = fullDateTime;
   readonly placeId = input.required<string>();
   /** Emits the new number of comments. */
   readonly countChange = output<number>();

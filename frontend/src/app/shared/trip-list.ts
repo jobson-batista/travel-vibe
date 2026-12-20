@@ -35,14 +35,14 @@ import { UiService } from '../core/ui.service';
     @if (!loaded()) {
       <p class="muted" role="status">Carregando viagens…</p>
     } @else if (!trips().length) {
-      <p class="empty">Nenhuma viagem ainda. Crie uma e escolha a viagem ao registrar cada lugar.</p>
+      <p class="empty">Nenhuma viagem ainda. Crie uma e escolha a viagem ao registrar cada lugar. Na viagem, dá para chamar amigos para registrarem lugares nela também.</p>
     } @else {
       @if (stale()) { <p class="notice" role="status">Sem conexão: mostrando a última cópia salva.</p> }
       <ul class="trip-list">
         @for (t of trips(); track t.id) {
           <li><a class="trip-row" [routerLink]="['/trip', t.id]">
             <strong>{{ t.name }}</strong>
-            <span class="muted small">{{ dates(t) }} · {{ count(t) }}</span>
+            <span class="muted small">{{ dates(t) }} · {{ count(t) }}{{ t.mine ? '' : ' · de ' + t.authorName }}</span>
           </a></li>
         }
       </ul>

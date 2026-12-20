@@ -46,9 +46,33 @@ export class App {
       window.scrollTo(0, 0);
       this.main().nativeElement.focus({ preventScroll: true });
     });
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Service worker not registered', e));
-    }
+    if ('serviceWorker' in navigator) this.watchForUpdates();
+  }
+
+  /**
+   * A new version installs in the background and takes over the page, but the screen keeps running the old code.
+   * Reload into it: right away on the login screens (nothing to lose), otherwise at the next screen change so a form
+   * being filled is not lost. Also checks for a new version whenever the app comes back to the foreground, since a
+   * PWA on the phone is often resumed instead of reopened.
+   */
+  private watchForUpdates(): void {
+    const sw = navigator.serviceWorker;
+    const hadController = !!sw.controller;
+    let updateReady = false;
+    const router = inject(Router);
+    sw.register('/sw.js')
+      .then((reg) => document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => undefined);
+      }))
+      .catch((e) => console.warn('Service worker not registered', e));
+    sw.addEventListener('controllerchange', () => {
+      if (!hadController || updateReady) return; // first install: the page already runs the newest code
+      updateReady = true;
+      if (/^\/(login|signup)\b/.test(router.url)) location.reload();
+    });
+    router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+      if (updateReady) location.reload();
+    });
   }
 
   protected closeDialog(value: string): void {

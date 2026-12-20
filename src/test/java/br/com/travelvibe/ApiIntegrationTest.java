@@ -54,12 +54,16 @@ class ApiIntegrationTest {
     /** Creates the user straight in the database and returns a client that is already logged in. */
     TestClient loggedIn(String name) {
         String email = name.toLowerCase() + "-" + UUID.randomUUID() + "@test.com";
-        users.save(new User(email, name, passwordEncoder.encode(PASSWORD), Instant.now()));
+        users.save(new User(email, name, uniqueUsername(name), passwordEncoder.encode(PASSWORD), Instant.now()));
         TestClient c = new TestClient(port);
         c.fetchCsrf();
-        var r = c.post("/api/auth/login", Map.of("email", email, "password", PASSWORD));
+        var r = c.post("/api/auth/login", Map.of("login", email, "password", PASSWORD));
         assertThat(r.status()).isEqualTo(200);
         return c;
+    }
+
+    static String uniqueUsername(String name) {
+        return (name.toLowerCase().replaceAll("[^a-z]", "") + "_" + UUID.randomUUID().toString().substring(0, 8));
     }
 
     String emailOf(TestClient c) {
@@ -86,14 +90,14 @@ class ApiIntegrationTest {
         assertThat(c.get("/api/me").status()).isEqualTo(401);
         c.fetchCsrf();
         String email = "new-" + UUID.randomUUID() + "@test.com";
-        var signup = c.post("/api/auth/signup", Map.of("name", "Ana", "email", email, "password", PASSWORD));
+        var signup = c.post("/api/auth/signup", Map.of("name", "Ana", "username", uniqueUsername("Ana"), "email", email, "password", PASSWORD));
         assertThat(signup.status()).isEqualTo(201);
         assertThat(signup.body()).doesNotContain("password").doesNotContain("argon");
         var cookie = String.join(";", signup.raw().headers().allValues("set-cookie"));
         assertThat(cookie).contains("SESSION=").containsIgnoringCase("HttpOnly").containsIgnoringCase("SameSite=Lax");
 
         assertThat(c.get("/api/me").json().get("name").asString()).isEqualTo("Ana");
-        assertThat(c.post("/api/auth/signup", Map.of("name", "Ana", "email", email, "password", PASSWORD)).status())
+        assertThat(c.post("/api/auth/signup", Map.of("name", "Ana", "username", uniqueUsername("Ana"), "email", email, "password", PASSWORD)).status())
                 .isEqualTo(409);
         assertThat(c.post("/api/auth/logout", Map.of()).status()).isEqualTo(204);
         assertThat(c.get("/api/me").status()).isEqualTo(401);
@@ -113,11 +117,11 @@ class ApiIntegrationTest {
         var c = new TestClient(port);
         c.fetchCsrf();
         for (int i = 0; i < 5; i++) {
-            assertThat(c.post("/api/auth/login", Map.of("email", email, "password", "wrong-wrong")).status())
+            assertThat(c.post("/api/auth/login", Map.of("login", email, "password", "wrong-wrong")).status())
                     .isEqualTo(401);
         }
         // Stays locked even with the right password
-        assertThat(c.post("/api/auth/login", Map.of("email", email, "password", PASSWORD)).status()).isEqualTo(429);
+        assertThat(c.post("/api/auth/login", Map.of("login", email, "password", PASSWORD)).status()).isEqualTo(429);
     }
 
     @Test
@@ -528,5 +532,177 @@ class ApiIntegrationTest {
         assertThat(removed.json().get("avatarId").isNull()).isTrue();
         assertThat(ana.get("/api/avatars/" + replaced).status()).isEqualTo(404);
         assertThat(ana.delete("/api/me/avatar").status()).isEqualTo(200);
+    }
+
+    // ---------- Username, profile and password ----------
+
+    TestClient loginAs(String login, String password, int expectedStatus) {
+        TestClient c = new TestClient(port);
+        c.fetchCsrf();
+        assertThat(c.post("/api/auth/login", Map.of("login", login, "password", password)).status())
+                .isEqualTo(expectedStatus);
+        return c;
+    }
+
+    @Test
+    void usernameIsUniqueAndWorksForLogin() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String email = "dora-" + suffix + "@test.com";
+        var c = new TestClient(port);
+        c.fetchCsrf();
+        assertThat(c.post("/api/auth/signup", Map.of("name", "Dora", "username", "ab", "email", email,
+                "password", PASSWORD)).status()).isEqualTo(400);
+        assertThat(c.post("/api/auth/signup", Map.of("name", "Dora", "username", "do@ra", "email", email,
+                "password", PASSWORD)).status()).isEqualTo(400);
+        var ok = c.post("/api/auth/signup", Map.of("name", "Dora", "username", "@Dora.Viaja_" + suffix, "email", email,
+                "password", PASSWORD));
+        assertThat(ok.status()).isEqualTo(201);
+        String username = ok.json().get("username").asString();
+        assertThat(username).isEqualTo("dora.viaja_" + suffix);
+
+        var other = new TestClient(port);
+        other.fetchCsrf();
+        assertThat(other.post("/api/auth/signup", Map.of("name", "Outra", "username", username.toUpperCase(),
+                "email", "outra-" + suffix + "@test.com", "password", PASSWORD)).status()).isEqualTo(409);
+
+        assertThat(loginAs(username, PASSWORD, 200).get("/api/me").json().get("email").asString()).isEqualTo(email);
+        loginAs("@" + username.toUpperCase(), PASSWORD, 200);
+        loginAs(email.toUpperCase(), PASSWORD, 200);
+        loginAs(username, "wrong-password", 401);
+        // An older app version cached on the phone still sends "email".
+        var legacy = new TestClient(port);
+        legacy.fetchCsrf();
+        assertThat(legacy.post("/api/auth/login", Map.of("email", email, "password", PASSWORD)).status()).isEqualTo(200);
+        assertThat(legacy.post("/api/auth/login", Map.of("password", PASSWORD)).status()).isEqualTo(400);
+        loginAs("nobody_" + suffix, PASSWORD, 401);
+    }
+
+    @Test
+    void profileEditAsksThePasswordOnlyToChangeTheEmail() {
+        var ana = loggedIn("Elisa");
+        var beto = loggedIn("Fabio");
+        var betoMe = beto.get("/api/me").json();
+        String newUsername = "elisa_nova_" + UUID.randomUUID().toString().substring(0, 6);
+        String email = emailOf(ana);
+
+        var renamed = ana.put("/api/me", Map.of("name", "  Elisa Souza ", "username", newUsername, "email", email));
+        assertThat(renamed.status()).isEqualTo(200);
+        assertThat(renamed.json().get("name").asString()).isEqualTo("Elisa Souza");
+        assertThat(ana.get("/api/me").json().get("username").asString()).isEqualTo(newUsername);
+        loginAs(newUsername, PASSWORD, 200);
+
+        assertThat(ana.put("/api/me", Map.of("name", "Elisa", "username", betoMe.get("username").asString(),
+                "email", email)).status()).isEqualTo(409);
+        assertThat(ana.put("/api/me", Map.of("name", "Elisa", "username", "x", "email", email)).status())
+                .isEqualTo(400);
+
+        String newEmail = "elisa-" + UUID.randomUUID() + "@test.com";
+        assertThat(ana.put("/api/me", Map.of("name", "Elisa", "username", newUsername, "email", newEmail)).status())
+                .isEqualTo(400);
+        assertThat(ana.put("/api/me", Map.of("name", "Elisa", "username", newUsername, "email", newEmail,
+                "currentPassword", "wrong-password")).status()).isEqualTo(400);
+        assertThat(ana.put("/api/me", Map.of("name", "Elisa", "username", newUsername,
+                "email", betoMe.get("email").asString(), "currentPassword", PASSWORD)).status()).isEqualTo(409);
+        var moved = ana.put("/api/me", Map.of("name", "Elisa", "username", newUsername, "email", newEmail.toUpperCase(),
+                "currentPassword", PASSWORD));
+        assertThat(moved.status()).isEqualTo(200);
+        assertThat(moved.json().get("email").asString()).isEqualTo(newEmail);
+        loginAs(newEmail, PASSWORD, 200);
+        loginAs(email, PASSWORD, 401);
+        assertThat(ana.get("/api/me").status()).isEqualTo(200); // the session survives the change
+    }
+
+    @Test
+    void changingThePasswordEndsTheOtherSessions() {
+        var phone = loggedIn("Gabi");
+        String username = phone.get("/api/me").json().get("username").asString();
+        var laptop = loginAs(username, PASSWORD, 200);
+        String newPassword = "outra-senha-" + UUID.randomUUID();
+
+        assertThat(phone.put("/api/me/password", Map.of("currentPassword", "wrong-password", "newPassword", newPassword))
+                .status()).isEqualTo(400);
+        assertThat(phone.put("/api/me/password", Map.of("currentPassword", PASSWORD, "newPassword", "curta"))
+                .status()).isEqualTo(400);
+        assertThat(laptop.get("/api/me").status()).isEqualTo(200);
+
+        assertThat(phone.put("/api/me/password", Map.of("currentPassword", PASSWORD, "newPassword", newPassword))
+                .status()).isEqualTo(204);
+        assertThat(phone.get("/api/me").status()).isEqualTo(200);
+        assertThat(laptop.get("/api/me").status()).isEqualTo(401);
+        loginAs(username, PASSWORD, 401);
+        loginAs(username, newPassword, 200);
+    }
+
+    // ---------- Trip participants ----------
+
+    String placeInTrip(TestClient c, String name, String tripId) {
+        String id = UUID.randomUUID().toString();
+        var body = place(name, Instant.now().minusSeconds(5));
+        body.put("tripId", tripId);
+        assertThat(c.put("/api/places/" + id, body).status()).isEqualTo(201);
+        return id;
+    }
+
+    @Test
+    void tripParticipantsAreFriendsOfTheOwnerAndPostTheirOwnPlaces() {
+        var ana = loggedIn("Helena");
+        var beto = loggedIn("Igor");
+        var carla = loggedIn("Joana");   // Ana's friend, not Beto's
+        var dani = loggedIn("Kaique");   // Beto's friend, not Ana's
+        var stranger = loggedIn("Lucas");
+        befriend(ana, beto);
+        befriend(ana, carla);
+        befriend(beto, dani);
+        var betoMe = beto.get("/api/me").json();
+        String betoId = betoMe.get("id").asString();
+        String carlaId = carla.get("/api/me").json().get("id").asString();
+        String trip = ana.post("/api/trips", Map.of("name", "Litoral", "startedOn", "2026-02-01")).json().get("id").asString();
+        String base = "/api/trips/" + trip + "/members";
+
+        assertThat(dani.get("/api/trips/" + trip).status()).isEqualTo(404);
+        assertThat(beto.post(base, Map.of("login", emailOf(carla))).status()).isEqualTo(404); // only the owner adds
+        var notFriend = ana.post(base, Map.of("login", emailOf(stranger)));
+        var unknown = ana.post(base, Map.of("login", "ninguem_" + UUID.randomUUID().toString().substring(0, 8)));
+        assertThat(notFriend.status()).isEqualTo(400);
+        assertThat(unknown.status()).isEqualTo(400);
+        assertThat(unknown.json().get("error").asString()).isEqualTo(notFriend.json().get("error").asString());
+        assertThat(ana.post(base, Map.of("login", emailOf(ana))).status()).isEqualTo(400);
+
+        var added = ana.post(base, Map.of("login", "@" + betoMe.get("username").asString().toUpperCase()));
+        assertThat(added.status()).isEqualTo(200);
+        assertThat(ana.post(base, Map.of("login", emailOf(carla))).json().get("members").size()).isEqualTo(3);
+        assertThat(added.json().toString()).doesNotContain("@test.com").doesNotContain("username");
+
+        var betoTrips = beto.get("/api/trips").json();
+        assertThat(betoTrips.size()).isEqualTo(1);
+        assertThat(betoTrips.get(0).get("canPost").asBoolean()).isTrue();
+        assertThat(betoTrips.get(0).get("mine").asBoolean()).isFalse();
+        assertThat(betoTrips.get(0).get("authorName").asString()).isEqualTo("Helena");
+
+        String betoPlace = placeInTrip(beto, "Quiosque", trip);
+        placeInTrip(ana, "Farol", trip);
+        assertThat(beto.get("/api/places/" + betoPlace).json().get("tripId").asString()).isEqualTo(trip);
+
+        // Each place inside still follows its author's friendships.
+        var seenByDani = dani.get("/api/trips/" + trip).json();
+        assertThat(seenByDani.get("places").toString()).contains("Quiosque").doesNotContain("Farol");
+        var seenByCarla = carla.get("/api/trips/" + trip).json();
+        assertThat(seenByCarla.get("places").toString()).contains("Farol").doesNotContain("Quiosque");
+        assertThat(seenByCarla.get("canPost").asBoolean()).isTrue();
+        assertThat(stranger.get("/api/trips/" + trip).status()).isEqualTo(404);
+
+        String anaId = ana.get("/api/me").json().get("id").asString();
+        assertThat(carla.delete(base + "/" + anaId).status()).isEqualTo(404);
+        assertThat(ana.delete(base + "/" + anaId).status()).isEqualTo(400); // the owner deletes the trip instead
+        assertThat(carla.delete(base + "/" + betoId).status()).isEqualTo(404); // a participant only leaves
+        assertThat(stranger.delete(base + "/" + betoId).status()).isEqualTo(404);
+
+        assertThat(beto.delete(base + "/" + betoId).status()).isEqualTo(204); // Beto leaves
+        assertThat(beto.get("/api/places/" + betoPlace).json().get("tripId").isNull()).isTrue();
+        String later = placeInTrip(beto, "Depois", trip);
+        assertThat(beto.get("/api/places/" + later).json().get("tripId").isNull()).isTrue();
+        assertThat(ana.delete(base + "/" + carlaId).status()).isEqualTo(204);
+        assertThat(ana.delete(base + "/" + carlaId).status()).isEqualTo(204);
+        assertThat(ana.get("/api/trips/" + trip).json().get("members").size()).isEqualTo(1);
     }
 }

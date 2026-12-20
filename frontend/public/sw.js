@@ -1,7 +1,7 @@
 // Service worker: keeps the app available offline, plus the photos already seen.
 // Data (places and queue) lives in IndexedDB, managed by the app.
 // The Angular build gives files hashed names, so the install step reads index.html to find them.
-const VERSION = 'v8';
+const VERSION = 'v12';
 const APP_CACHE = `app-${VERSION}`;
 const PHOTO_CACHE = 'photos-v1';
 const STATIC_FILES = [
@@ -12,6 +12,7 @@ const STATIC_FILES = [
   '/icons/favicon.svg',
   '/icons/icon-192.png',
   '/logo/wordmark-white.svg',
+  '/logo/wordmark-black.svg',
   '/leaflet/marker-icon.png',
   '/leaflet/marker-icon-2x.png',
   '/leaflet/marker-shadow.png',

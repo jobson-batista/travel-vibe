@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { SessionService } from './core/session.service';
 import { AccountPage } from './pages/account';
+import { AccountEditPage } from './pages/account-edit';
 import { ExplorePage } from './pages/explore';
 import { FeedPage } from './pages/feed';
 import { LoginPage } from './pages/login';
@@ -25,5 +26,6 @@ export const routes: Routes = [
   { path: 'explore', component: ExplorePage, canActivate: [signedIn] },
   { path: 'trip/:id', component: TripPage, canActivate: [signedIn] },
   { path: 'account', component: AccountPage, canActivate: [signedIn] },
+  { path: 'account/edit', component: AccountEditPage, canActivate: [signedIn] },
   { path: '**', redirectTo: 'places' },
 ];

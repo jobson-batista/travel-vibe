@@ -4,6 +4,8 @@ import br.com.travelvibe.common.BusinessException;
 import br.com.travelvibe.common.RateLimiter;
 import br.com.travelvibe.config.CurrentUser;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -21,6 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class TripController {
 
     private static final int MAX_CREATED = 30;
+    private static final int MAX_MEMBER_ADDS = 60;
+
+    /** {@code login}: the friend's email or username. */
+    public record MemberRequest(@NotBlank @Size(max = 254) String login) {}
 
     private final TripService service;
     private final RateLimiter rateLimiter;
@@ -61,5 +67,23 @@ public class TripController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID id) {
         service.delete(me.id(), id);
+    }
+
+    @PostMapping("/api/trips/{id}/members")
+    public TripResponse addMember(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID id,
+                                  @Valid @RequestBody MemberRequest request) {
+        String key = "trip-member:" + me.id();
+        if (rateLimiter.isBlocked(key)) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Tente mais tarde.");
+        }
+        rateLimiter.record(key, MAX_MEMBER_ADDS);
+        return service.addMember(me.id(), id, request.login());
+    }
+
+    @DeleteMapping("/api/trips/{id}/members/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeMember(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID id,
+                             @PathVariable UUID userId) {
+        service.removeMember(me.id(), id, userId);
     }
 }

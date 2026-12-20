@@ -32,6 +32,10 @@ O usuário viaja de carro várias vezes por mês e quer registrar os lugares que
 | RF19 | **Comentários** de amigos nos registros. Quem pode ver o lugar pode comentar; apaga o autor do comentário ou o dono do lugar. |
 | RF20 | **Tema claro e escuro**, com um botão (switch) na Conta e no login; sem escolha, segue o tema do aparelho. |
 | RF21 | **Foto de perfil** (20/12/2026): trocar e remover em Conta; aparece no topo, no feed, nos comentários e na lista de amigos. Sem foto, mostra a inicial do nome. |
+| RF22 | **Nome de usuário** (20/12/2026): único, como o e-mail; pedido no cadastro. Dá para entrar com o e-mail **ou** com o nome de usuário. |
+| RF23 | **Editar perfil** (20/12/2026): trocar nome, nome de usuário e e-mail (o e-mail pede a senha atual) e trocar a senha (encerra a sessão nos outros aparelhos). |
+| RF24 | **Data e hora dos comentários** (20/12/2026): cada comentário mostra quando foi escrito ("hoje às 14:35", "ontem às 9:05", "12 jan às 18:20"). |
+| RF25 | **Viagem com amigos** (20/12/2026): quem criou a viagem adiciona amigos pelo nome de usuário ou e-mail; eles registram os próprios lugares na viagem, e podem sair dela. |
 
 ## Pontos em aberto
 - Tecnologias (frontend, backend, banco, armazenamento das fotos) e onde hospedar.

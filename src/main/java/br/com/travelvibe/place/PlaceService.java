@@ -7,6 +7,7 @@ import br.com.travelvibe.photo.Photo;
 import br.com.travelvibe.photo.PhotoRepository;
 import br.com.travelvibe.photo.PhotoStorage;
 import br.com.travelvibe.trip.Trip;
+import br.com.travelvibe.trip.TripMemberStore;
 import br.com.travelvibe.trip.TripRepository;
 import br.com.travelvibe.user.User;
 import br.com.travelvibe.user.UserRepository;
@@ -48,11 +49,12 @@ public class PlaceService {
     private final FriendshipService friendships;
     private final PhotoStorage storage;
     private final TripRepository trips;
+    private final TripMemberStore tripMembers;
     private final PlaceSocialStore social;
     private final Clock clock;
 
     public PlaceService(PlaceRepository places, PhotoRepository photos, UserRepository users,
-                        FriendshipService friendships, PhotoStorage storage, TripRepository trips,
+                        FriendshipService friendships, PhotoStorage storage, TripRepository trips, TripMemberStore tripMembers,
                         PlaceSocialStore social, Clock clock) {
         this.places = places;
         this.photos = photos;
@@ -60,6 +62,7 @@ public class PlaceService {
         this.friendships = friendships;
         this.storage = storage;
         this.trips = trips;
+        this.tripMembers = tripMembers;
         this.social = social;
         this.clock = clock;
     }
@@ -115,9 +118,10 @@ public class PlaceService {
         }
         p.update(r.name().trim(), r.type(), r.latitude(), r.longitude(), blankToNull(r.address()),
                 blankToNull(r.city()), r.rating(), blankToNull(r.comment()), r.visitedOn(), editedAt);
-        // A trip that is not mine (or was deleted while the phone was offline) is ignored instead of
+        // A trip that is neither mine nor shared with me (or was deleted while offline) is ignored instead of
         // rejecting the whole place: a rejected save would be dropped from the phone's queue.
-        UUID tripId = r.tripId() != null && trips.findById(r.tripId()).map(Trip::getUserId).filter(me::equals).isPresent()
+        UUID tripId = r.tripId() != null && trips.findById(r.tripId())
+                .filter(t -> t.getUserId().equals(me) || tripMembers.isMember(t.getId(), me)).isPresent()
                 ? r.tripId() : null;
         p.updateExtras(blankToNull(r.tipOrder()), blankToNull(r.tipAvoid()), r.priceLevel(),
                 blankToNull(r.bestTime()), tripId);

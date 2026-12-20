@@ -45,4 +45,7 @@ export class TripsService {
   create = (t: TripInput) => api.post<Trip>('/api/trips', t);
   update = (id: string, t: TripInput) => api.put<Trip>(`/api/trips/${id}`, t);
   remove = (id: string) => api.delete(`/api/trips/${id}`);
+  /** {@code login}: the friend's email or username. Returns the trip with the new participant list. */
+  addMember = (id: string, login: string) => api.post<Trip>(`/api/trips/${id}/members`, { login });
+  removeMember = (id: string, userId: string) => api.delete(`/api/trips/${id}/members/${userId}`);
 }
