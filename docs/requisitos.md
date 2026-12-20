@@ -36,6 +36,7 @@ O usuário viaja de carro várias vezes por mês e quer registrar os lugares que
 | RF23 | **Editar perfil** (20/12/2026): trocar nome, nome de usuário e e-mail (o e-mail pede a senha atual) e trocar a senha (encerra a sessão nos outros aparelhos). |
 | RF24 | **Data e hora dos comentários** (20/12/2026): cada comentário mostra quando foi escrito ("hoje às 14:35", "ontem às 9:05", "12 jan às 18:20"). |
 | RF25 | **Viagem com amigos** (20/12/2026): quem criou a viagem adiciona amigos pelo nome de usuário ou e-mail; eles registram os próprios lugares na viagem, e podem sair dela. |
+| RF26 | **Convite de amizade pelo nome de usuário** (20/12/2026): o pedido de amizade aceita o nome de usuário (com ou sem `@`) ou o e-mail. A resposta é sempre a mesma, exista ou não a conta. |
 
 ## Pontos em aberto
 - Tecnologias (frontend, backend, banco, armazenamento das fotos) e onde hospedar.
