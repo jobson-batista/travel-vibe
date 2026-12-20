@@ -46,14 +46,17 @@ describe('SyncService (offline queue)', () => {
     await db.savePlaceLocal(place());
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
+    let sending!: () => void;
+    const sent = new Promise<void>((r) => (sending = r));
     fakeServer(async (c) => {
       if (c.method === 'GET') return json({}, 500); // no refresh afterwards, so the kept copy is what remains
+      sending(); // the place was read and is on its way: only now is the local edit "during the send"
       await gate;
       return json({ ...place(), name: 'Enviado' });
     });
     const s = service();
     const running = s.sync();
-    await flush();
+    await sent;
     await db.put('places', place({ name: 'Editado', updatedAt: '2026-01-11T00:00:00Z' }));
     release();
     await running;

@@ -5,7 +5,9 @@
 set -euo pipefail
 : "${INSTANCE_ID:?set INSTANCE_ID}"
 REGION="${AWS_REGION:-us-east-2}"; export AWS_REGION="$REGION" AWS_PAGER=""
-GITHUB_REPO=jobson-batista/travel-vibe
+# As GitHub writes it in the OIDC token's "sub": owner and repository with their immutable ids, so a renamed or
+# re-created account/repository with the same name can never deploy (CloudTrail shows it on a failed sign-in).
+GITHUB_REPO=jobson-batista@51756630/travel-vibe@1504053209
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 BUCKET="travel-vibe-$ACCOUNT-$REGION"
 REPO_NAME=travel-vibe

@@ -85,6 +85,8 @@ Os relatórios de cobertura ficam em `target/site/jacoco/index.html` e `frontend
 Todo pull request (e cada push na `main`) roda `.github/workflows/tests.yml` no GitHub Actions, com dois jobs: **Backend (Java)** (`./mvnw verify`) e **Frontend (Angular)** (`npm test` e `npm run build`). Os relatórios de cobertura ficam como artefatos da execução. Um terceiro job, **Revisor automático**, testa as regras do revisor abaixo sem chamar a API. Para impedir o merge com testes falhando, marque os jobs como obrigatórios em *Settings → Branches → Branch protection rules* da `main`.
 
 ### Revisão automática e merge
+> **Desativada desde 20/12/2026**, por decisão do usuário: por enquanto, nada de revisão pela API da Anthropic. O workflow está desligado em *Actions → Revisão automática → Disable workflow*. Para religar, use *Enable workflow* e cadastre o segredo abaixo. O merge dos PRs é manual.
+
 Quando o workflow **Testes** passa num pull request para a `main`, o `.github/workflows/review.yml` manda o diff ao Claude (`claude-opus-5-5`) junto com o `CLAUDE.md` e o `docs/SECURITY.md`. A revisão é publicada como comentário no PR. O merge é feito sozinho só quando:
 - o revisor aprova;
 - não aparece nenhum problema classificado como 🔴 (bloqueia) ou 🟠 (importante);
