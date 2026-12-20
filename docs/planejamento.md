@@ -25,6 +25,7 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 11g | Nome de usuário único, login por e-mail ou usuário e tela Editar perfil com troca de senha (RF22–RF23) | ✅ |
 | 11h | Data e hora nos comentários e participantes na viagem (RF24–RF25) | ✅ |
 | 11i | Testes unitários das regras de negócio (backend e frontend) com cobertura mínima de 90% e pipeline de testes nos pull requests | ✅ |
+| 11j | Revisão automática dos PRs pelo Claude depois dos testes, com merge automático quando aprovado | ✅ (falta cadastrar o segredo `ANTHROPIC_API_KEY`) |
 | 12 | Deploy na AWS (EC2 + S3 + SSM + Caddy) | ⏸️ fora desta fase |
 
 ## Decisões tomadas sem consulta

@@ -82,7 +82,22 @@ cd frontend && npm test
 Os relatórios de cobertura ficam em `target/site/jacoco/index.html` e `frontend/coverage/frontend/index.html`.
 
 ### Pipeline de testes
-Todo pull request (e cada push na `main`) roda `.github/workflows/tests.yml` no GitHub Actions, com dois jobs: **Backend (Java)** (`./mvnw verify`) e **Frontend (Angular)** (`npm test` e `npm run build`). Os relatórios de cobertura ficam como artefatos da execução. Para impedir o merge com testes falhando, marque os dois jobs como obrigatórios em *Settings → Branches → Branch protection rules* da `main`.
+Todo pull request (e cada push na `main`) roda `.github/workflows/tests.yml` no GitHub Actions, com dois jobs: **Backend (Java)** (`./mvnw verify`) e **Frontend (Angular)** (`npm test` e `npm run build`). Os relatórios de cobertura ficam como artefatos da execução. Um terceiro job, **Revisor automático**, testa as regras do revisor abaixo sem chamar a API. Para impedir o merge com testes falhando, marque os jobs como obrigatórios em *Settings → Branches → Branch protection rules* da `main`.
+
+### Revisão automática e merge
+Quando o workflow **Testes** passa num pull request para a `main`, o `.github/workflows/review.yml` manda o diff ao Claude (`claude-opus-5-5`) junto com o `CLAUDE.md` e o `docs/SECURITY.md`. A revisão é publicada como comentário no PR. O merge é feito sozinho só quando:
+- o revisor aprova;
+- não aparece nenhum problema classificado como 🔴 (bloqueia) ou 🟠 (importante);
+- o diff coube inteiro na revisão (até cerca de 400 mil caracteres);
+- ninguém enviou commit novo depois dos testes.
+
+Fora disso, o PR fica aberto com o comentário. A regra está em `.github/reviewer/review-pr.mjs` (`decide`).
+
+Antes de funcionar, você precisa fazer duas coisas:
+1. Cadastrar o segredo `ANTHROPIC_API_KEY` em *Settings → Secrets and variables → Actions*, com uma chave criada no Console da Anthropic.
+2. Deixar o workflow na `main`, porque o GitHub só roda gatilhos `workflow_run` que já estão na branch principal.
+
+Cada revisão custa poucos centavos de dólar, conforme o tamanho do diff. Só PRs de branches deste repositório são revisados, nunca de forks. O revisor sempre usa a versão do script que está na `main`, então um PR não consegue mudar como ele mesmo é revisado.
 
 ## Variáveis de ambiente
 | Variável | Padrão | Uso |
