@@ -5,7 +5,7 @@
         <button type="button" class="status" [class.offline]="!syncService.online()" (click)="syncService.sync()">{{ status() }}</button>
       }
     </div>
-    <a class="wordmark" routerLink="/places">Travel Vibe</a>
+    <a class="wordmark" routerLink="/places"><img src="/logo/wordmark-white.svg" alt="Travel Vibe" width="726" height="120" /></a>
     <div class="topbar-side end">
       <a routerLink="/account" class="avatar-link" aria-label="Sua conta"><app-avatar [name]="me.name" /></a>
     </div>
@@ -14,6 +14,12 @@
 
 <main id="content" tabindex="-1" #main>
   <router-outlet />
+  @if (session.me()) {
+    <footer class="app-footer">
+      <img src="/logo/wordmark-white.svg" alt="" width="726" height="120" />
+      <small class="build-version"><span class="sr-only">Versão </span>{{ buildVersion }}</small>
+    </footer>
+  }
 </main>
 
 @if (session.me()) {

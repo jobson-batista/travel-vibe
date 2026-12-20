@@ -11,7 +11,7 @@ import { SessionService } from '../core/session.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="welcome">
-      <h1 class="wordmark large">Travel Vibe</h1>
+      <h1 class="wordmark large"><img src="/logo/wordmark-white.svg" alt="Travel Vibe" width="726" height="120" /></h1>
       <p>Os lugares das suas viagens, com nota e foto, e o que seus amigos acharam.</p>
     </section>
     <form class="form" (ngSubmit)="submit()">

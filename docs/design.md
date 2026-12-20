@@ -24,6 +24,9 @@ Não há cor de destaque: a hierarquia vem do branco contra o cinza e do peso da
 
 **Forma:** foto e caixas com cantos de 16 px; botões em pílula (999 px); avatar redondo com a inicial.
 
+## Logo
+Nome "travel vibe" em minúsculas, desenhado com traço grosso de pontas redondas, terminando num alfinete de mapa no lugar do ponto final. Branco sobre preto. Monograma "tv" para tamanhos pequenos. Arquivos, tamanhos e regras em `docs/logo/README.md`. No app: logo de 22 px no topo, 44 px no login e 16 px com 35% de opacidade no rodapé (fim da página, só com sessão aberta), com a versão da build embaixo (`hashcommit-DD-MM-AAAA`, 11 px, cinza).
+
 ## Layout
 ```
 ┌─────────────────────────────┐
