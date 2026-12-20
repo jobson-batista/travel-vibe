@@ -1,0 +1,21 @@
+target/
+.env
+.env.*
+!.env.example
+dados/
+data/
+*.log
+.DS_Store
+.idea/
+*.iml
+.vscode/
+.claude/settings.local.json
+
+# Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+# Backup local do frontend antigo
+backup/
+src/main/resources/static/
+local-ca/

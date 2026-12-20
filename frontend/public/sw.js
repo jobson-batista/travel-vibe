@@ -1,0 +1,74 @@
+// Service worker: keeps the app available offline, plus the photos already seen.
+// Data (places and queue) lives in IndexedDB, managed by the app.
+// The Angular build gives files hashed names, so the install step reads index.html to find them.
+const VERSION = 'v5';
+const APP_CACHE = `app-${VERSION}`;
+const PHOTO_CACHE = 'photos-v1';
+const STATIC_FILES = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/icons/icon.svg',
+  '/icons/icon-192.png',
+  '/leaflet/marker-icon.png',
+  '/leaflet/marker-icon-2x.png',
+  '/leaflet/marker-shadow.png',
+  '/leaflet/layers.png',
+  '/leaflet/layers-2x.png',
+];
+
+/** Scripts and stylesheets referenced by index.html (main, polyfills, styles and the lazy chunks they preload). */
+async function buildFiles() {
+  const html = await (await fetch('/index.html', { cache: 'reload' })).text();
+  const refs = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => new URL(m[1], self.location.origin).pathname);
+  return [...new Set(refs)];
+}
+
+self.addEventListener('install', (ev) => {
+  ev.waitUntil((async () => {
+    const cache = await caches.open(APP_CACHE);
+    const files = [...STATIC_FILES, ...(await buildFiles())];
+    await cache.addAll(files.map((u) => new Request(u, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (ev) => {
+  // Drops old app caches and the photo cache from before the English rename ("fotos-*").
+  const stale = (n) => (n.startsWith('app-') && n !== APP_CACHE) || n.startsWith('fotos-');
+  ev.waitUntil(caches.keys()
+    .then((names) => Promise.all(names.filter(stale).map((n) => caches.delete(n))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (ev) => {
+  const req = ev.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Photos: from the cache if already seen; otherwise from the network (and cache it).
+  if (url.pathname.startsWith('/api/photos/')) {
+    ev.respondWith(caches.open(PHOTO_CACHE).then(async (cache) => {
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      const response = await fetch(req);
+      if (response.ok) cache.put(req, response.clone());
+      return response;
+    }));
+    return;
+  }
+  // Other API calls and the health check: always from the network.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/actuator/')) return;
+
+  // App files: hashed build files never change, so the cache wins; index.html is refreshed in the background.
+  const key = req.mode === 'navigate' ? '/index.html' : url.pathname;
+  ev.respondWith(caches.open(APP_CACHE).then(async (cache) => {
+    const cached = await cache.match(key);
+    const fromNetwork = fetch(req).then((r) => {
+      if (r.ok && r.type === 'basic') cache.put(key, r.clone());
+      return r;
+    }).catch(() => cached);
+    return cached || fromNetwork;
+  }));
+});

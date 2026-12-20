@@ -1,0 +1,66 @@
+# Arquitetura
+
+Atualizada em 2026-12-19, para os requisitos de `docs/requisitos.md`.
+
+## Stack definida pelo usuário
+| Camada | Escolha |
+|---|---|
+| Linguagem | **Java 25** (LTS) |
+| Framework | **Spring Boot 4** (Web, Security, Data JPA, Validation, Actuator) |
+| Banco | **PostgreSQL**, na última versão estável compatível com o Amazon RDS (confirmar a versão exata ao criar o projeto) |
+| Migrações | **Flyway** (`src/main/resources/db/migration/V1__*.sql`) |
+| Containers | **Docker**: imagem multi-stage e `docker compose` para o ambiente local (app + Postgres) |
+| Hospedagem | **AWS** |
+
+## Demais escolhas
+| Item | Proposta | Por quê |
+|---|---|---|
+| Build | Maven, Spring Boot buildpacks ou Dockerfile multi-stage; imagem final JRE enxuta, usuário não-root | Padrão do ecossistema Spring. |
+| Fotos | **Amazon S3 privado**. O celular reduz a foto e a envia **ao backend**, que confere os magic bytes (JPEG/PNG/WebP), o tamanho máximo e só então grava com nome UUID. A leitura é por URL assinada de curta duração, gerada só para o dono e seus amigos | `docs/SECURITY.md` §3 (uploads). |
+| Frontend | **Angular** (em `frontend/`, compilado no Docker) como **PWA** (Service Worker próprio + IndexedDB) no **mesmo domínio** da API (o Caddy serve `/` com os arquivos estáticos e repassa `/api/*` ao backend) | Instala no celular e registra offline (RF11); o mesmo domínio permite cookie `SameSite` e CORS fechado. |
+| Mapa e busca | Leaflet + OpenStreetMap (Nominatim pelo backend, com cache e host fixo) | Gratuito; o host fixo evita SSRF. Dá para trocar por Amazon Location Service depois. |
+| Login | E-mail + senha com **Argon2id** (Spring Security), sessão em cookie `HttpOnly`, `Secure`, `SameSite=Lax`, CSRF e **rate limiting** no login e no cadastro. Nada de token em `localStorage` | `docs/SECURITY.md` §2. |
+| Saúde | `/actuator/health` (só o status, sem detalhes) como `HEALTHCHECK` do container | O deploy só conclui com a versão nova saudável. |
+| Configuração | Variáveis de ambiente; segredos no **SSM Parameter Store** (gratuito) | Nada de segredo no Git; Secrets Manager cobra por segredo. | |
+
+## Segurança
+Todo o código segue `docs/SECURITY.md`. Pontos específicos deste app:
+- **Visibilidade (IDOR):** cada consulta filtra no servidor por dono **ou** amizade aceita (`WHERE usuario_id = :eu OR usuario_id IN (amigos aceitos de :eu)`); alterar e excluir, só o dono.
+- **Respostas:** apenas DTOs; nunca expor e-mail de outros usuários, hash ou dados internos.
+- **Offline:** a fila no IndexedDB guarda só registros e fotos, nunca credenciais. Se a sessão expirar, a fila espera um novo login.
+
+## Sincronização offline
+- Cada registro recebe um **UUID gerado no celular**. Se o envio for repetido, o servidor não duplica.
+- A fila no IndexedDB é enviada quando o navegador volta a ficar online e também quando o app abre.
+- **Conflito**: vale a última edição, pelo horário dela.
+
+## Serviços da AWS (resumo)
+- **EC2**: a máquina virtual onde tudo roda.
+- **S3**: guarda arquivos (fotos e backups) de forma barata e durável.
+- **SSM Parameter Store**: guarda senhas e chaves criptografadas, fora do código.
+- **SSM Session Manager**: acesso ao terminal da máquina pelo console da AWS, sem abrir SSH.
+- **IAM**: permissões. A EC2 recebe um papel que só acessa o bucket e os parâmetros do app.
+- **VPC e Security Group**: a rede e o firewall da máquina (só 80/443 abertos).
+
+## Implantação na AWS — opção B (escolhida: menor custo)
+Uma única **EC2** com `docker compose`:
+- **caddy**: HTTPS automático (Let's Encrypt), serve o PWA e repassa `/api/*` ao backend. Único container que publica 80/443.
+- **app**: Spring Boot, com memória da JVM limitada (`-XX:MaxRAMPercentage`), sem porta publicada.
+- **postgres**: dados num volume do disco (EBS), sem porta publicada.
+- **Fotos**: bucket S3 privado (custo de centavos).
+- **Backup**: `pg_dump` diário enviado ao S3, com retenção de 30 dias.
+- **Acesso**: Security Group libera só 80/443; administração via SSM Session Manager (sem SSH aberto).
+- **CI/CD**: GitHub Actions → imagem no ECR (ou GHCR, gratuito) → deploy na EC2.
+
+### Custo estimado (confirmar na AWS Pricing Calculator)
+| Item | Aproximado/mês |
+|---|---|
+| EC2 `t4g.small` (2 GB, ARM), necessária para Java + Postgres | ~US$ 12 |
+| IPv4 público | ~US$ 3,60 |
+| EBS gp3 20 GB | ~US$ 1,60 |
+| S3 (fotos + backups) | < US$ 1 |
+| **Total** | **~US$ 17** |
+
+- Contas novas da AWS recebem créditos de entrada (plano gratuito) que cobrem os primeiros meses; depois passa a cobrar.
+- Para reduzir ainda mais: `t4g.micro` (1 GB, ~US$ 6) com a JVM bem enxuta, ou uma instância *spot*.
+- **Gatilho para revisar:** se passar de ~US$ 20/mês, reavaliamos a estratégia.

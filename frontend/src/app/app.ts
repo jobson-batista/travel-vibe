@@ -1,0 +1,54 @@
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { SessionService } from './core/session.service';
+import { SyncService } from './core/sync.service';
+import { UiService } from './core/ui.service';
+import { Avatar } from './shared/avatar';
+import { Icon } from './shared/icon';
+
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Avatar],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './app.html',
+})
+export class App {
+  protected readonly session = inject(SessionService);
+  protected readonly syncService = inject(SyncService);
+  protected readonly ui = inject(UiService);
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  /** Sync state in words; empty when everything is sent (the top bar stays clean, like the reference). */
+  protected readonly status = computed(() => {
+    const pending = this.syncService.pending();
+    if (!this.syncService.online()) return pending ? `Offline · ${pending} pendente(s)` : 'Offline';
+    if (this.syncService.syncing()) return 'Enviando…';
+    return pending ? `${pending} pendente(s) · enviar` : '';
+  });
+
+  constructor() {
+    effect(() => {
+      const d = this.dialog()?.nativeElement;
+      if (!d) return;
+      if (this.ui.confirmation() && !d.open) {
+        d.returnValue = '';
+        d.showModal();
+      }
+      if (!this.ui.confirmation() && d.open) d.close();
+    });
+    // Focus the content after each navigation, for keyboard and screen reader users.
+    inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+      window.scrollTo(0, 0);
+      this.main().nativeElement.focus({ preventScroll: true });
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Service worker not registered', e));
+    }
+  }
+
+  protected closeDialog(value: string): void {
+    this.ui.answerConfirmation(value === 'yes');
+  }
+}

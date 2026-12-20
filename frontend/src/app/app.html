@@ -1,0 +1,42 @@
+@if (session.me(); as me) {
+  <header class="topbar">
+    <div class="topbar-side">
+      @if (status()) {
+        <button type="button" class="status" [class.offline]="!syncService.online()" (click)="syncService.sync()">{{ status() }}</button>
+      }
+    </div>
+    <a class="wordmark" routerLink="/places">Travel Vibe</a>
+    <div class="topbar-side end">
+      <a routerLink="/account" class="avatar-link" aria-label="Sua conta"><app-avatar [name]="me.name" /></a>
+    </div>
+  </header>
+}
+
+<main id="content" tabindex="-1" #main>
+  <router-outlet />
+</main>
+
+@if (session.me()) {
+  <nav class="tabs" aria-label="Navegação principal">
+    <a routerLink="/places" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="HOME" /><span>Lugares</span></a>
+    <a routerLink="/new" class="tab-create" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="Registrar lugar">
+      <span class="shutter"><app-icon name="PLUS" /></span>
+    </a>
+    <a routerLink="/feed" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="FRIENDS" /><span>Amigos</span></a>
+    <a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="ACCOUNT" /><span>Conta</span></a>
+  </nav>
+}
+
+@if (ui.toast(); as t) {
+  <div class="toast" [class]="'toast ' + t.kind" role="status" aria-live="polite">{{ t.text }}</div>
+}
+
+<dialog #dialog class="dialog" (close)="closeDialog(dialog.returnValue)" (cancel)="closeDialog('no')">
+  <form method="dialog">
+    <p>{{ ui.confirmation()?.text }}</p>
+    <div class="actions">
+      <button value="no" class="button secondary">Cancelar</button>
+      <button value="yes" class="button danger">{{ ui.confirmation()?.label }}</button>
+    </div>
+  </form>
+</dialog>

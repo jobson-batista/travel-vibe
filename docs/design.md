@@ -1,0 +1,66 @@
+# Design — Travel Vibe
+
+Atualizado em 2026-12-20. **Substitui a identidade de placas** (fundo de mapa, placas verde e marrom), a pedido do usuário. A referência é o BeReal. no Refero (telas do feed "My Friends"): https://refero.design/apps/search?app_id[id][]=174&query=My%20Friends%20feed%20photo%20location
+
+**Assunto:** caderno de bordo de quem viaja de carro, dividido com um grupo pequeno de amigos. **Público:** o usuário e os amigos, no celular. **Função principal:** registrar um lugar em segundos e ver, em foto, onde os amigos estiveram.
+
+## Conceito
+Tela escura, em que a foto é a protagonista, como no BeReal.: fundo preto, texto branco, nenhum enfeite em volta da imagem. O app tem cara de rede de amigos íntima, não de guia turístico. Usamos o estilo, mas não a marca: nada do nome, da logo, da fonte ou da arte do BeReal. O nome "Travel Vibe" aparece centralizado no topo, em peso extra-negrito.
+
+## Tokens
+| Nome | Valor | Uso |
+|---|---|---|
+| Preto | `#000000` | Fundo de todas as telas |
+| Superfície | `#1c1c1e` | Campos, caixas, quadro de foto ausente |
+| Filete | `#2c2c2e` | Bordas de campos e separadores raros |
+| Branco | `#ffffff` | Texto principal, botão principal (texto preto), estrelas |
+| Cinza | `#8e8e93` | Texto secundário, aba inativa, ícone inativo |
+| Vidro | `rgba(0,0,0,.55)` | Selos sobre a foto (local, contador) |
+| Perigo | `#ff453a` | Excluir, erros |
+
+Não há cor de destaque: a hierarquia vem do branco contra o cinza e do peso da fonte.
+
+**Tipografia:** `system-ui` (SF Pro no iPhone, Roboto no Android) em todo o app. Nome do app com peso 800 e espaçamento negativo. Títulos com peso 700, texto com 400 e 500. Escala: 13 / 15 / 17 / 22 / 28 px. Sem caixa alta.
+
+**Forma:** foto e caixas com cantos de 16 px; botões em pílula (999 px); avatar redondo com a inicial.
+
+## Layout
+```
+┌─────────────────────────────┐
+│ [amigos]   Travel Vibe  (A) │ ← topo preto, nome centralizado
+│     Lista       Mapa        │ ← abas de texto (ativa branca, inativa cinza)
+│                             │
+│ (A) Ana Prado               │
+│     Tamandaré · 20 dez      │
+│ ┌─────────────────────────┐ │
+│ │                     1/3 │ │
+│ │        foto 4:5         │ │
+│ │    ( ⌖ Tamandaré )      │ │ ← selo de vidro
+│ └─────────────────────────┘ │
+│ Praia dos Carneiros         │
+│ ★★★★★ Excelente  (☂ Praia)  │
+│ Água morna e transparente…  │
+└─────────────────────────────┘
+[ Lugares ]  ( ◯ )  [ Amigos ][ Conta ]  ← barra preta, botão central branco
+```
+- Coluna única, até 600 px, centralizada no desktop.
+- **Feed de amigos:**
+  - o cabeçalho do registro tem avatar, nome e "cidade · data da visita";
+  - foto em 4:5 com cantos de 16 px; as outras (até 5) ficam numa faixa que rola para o lado, com contador "1/3";
+  - o selo de local (vidro, centralizado embaixo) fica sobre a foto;
+  - abaixo da foto: nome do lugar, nota com estrelas brancas, rótulo em palavras e chip do tipo, e o comentário do autor;
+  - os registros são separados por espaço, sem filetes nem cartões.
+- **Meus lugares:** abas de texto "Lista | Mapa", filtros em pílulas e uma linha por lugar com miniatura arredondada.
+- **Registrar:** botão central branco na navegação. Formulário em blocos escuros, na ordem onde → o quê → o que achou → fotos.
+
+## O que não copiamos do BeReal.
+Foto dupla selfie + cena, horário obrigatório para postar, RealMojis, curtidas, comentários de amigos, "amigos de amigos" ou qualquer audiência pública (RF09), além do nome, da logo e da arte do app.
+
+## UX que continua valendo
+- A nota tem rótulo em palavras (Ruim, Fraco, Ok, Bom, Excelente).
+- O tipo do lugar é escolhido tocando em chips com pictograma SVG de traço único, sem emoji.
+- Áreas de toque de pelo menos 44 px, foco visível (anel branco de 2 px), contraste AA sobre o preto e respeito a `prefers-reduced-motion`.
+- Estados do feed: carregando; sem amigos (com o formulário de pedido por e-mail exato ali mesmo); amigos sem registros; pedidos recebidos; offline ou erro (mostra a última cópia salva); sessão expirada (vai para o login sem apagar a fila); foto ausente ou com falha.
+
+## Implementação
+Angular em `frontend/`. Todo o CSS fica no global `frontend/src/styles.css`, sem estilos de componente, para respeitar a CSP `style-src 'self'`.

@@ -1,0 +1,82 @@
+# Local environment: Postgres + app on 127.0.0.1; Caddy (HTTPS) on the local network IP for phones.
+name: travel-vibe
+
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_DB: travel
+      POSTGRES_USER: ${TRAVEL_DB_USER:-travel}
+      POSTGRES_PASSWORD: ${TRAVEL_DB_PASSWORD:?set TRAVEL_DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d travel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+    restart: unless-stopped
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    build: .
+    image: travel-vibe:local
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TRAVEL_DB_URL: jdbc:postgresql://db:5432/travel
+      TRAVEL_DB_USER: ${TRAVEL_DB_USER:-travel}
+      TRAVEL_DB_PASSWORD: ${TRAVEL_DB_PASSWORD:?set TRAVEL_DB_PASSWORD in .env}
+      TRAVEL_COOKIE_SECURE: ${TRAVEL_COOKIE_SECURE:-false}
+      TRAVEL_PHOTOS_DIR: /data/photos
+      # Caddy sends the phone's IP in X-Forwarded-For (used by the login rate limit); 8080 is only reachable from this Mac.
+      TRAVEL_FORWARD_HEADERS: native
+    volumes:
+      - photos-data:/data/photos
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 200
+    restart: unless-stopped
+    logging: *logs
+
+  lan:
+    image: caddy:2-alpine
+    depends_on: [app]
+    environment:
+      TRAVEL_LAN_IP: ${TRAVEL_LAN_IP:?set TRAVEL_LAN_IP in .env (this computer's IP on the local network)}
+    volumes:
+      - ./deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "${TRAVEL_LAN_IP}:8443:8443"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /config
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    restart: unless-stopped
+    logging: *logs
+
+volumes:
+  caddy-data:
+  # Explicit names keep the volumes created before the rename (and their data).
+  db-data:
+    name: travel-vibe_dados-db
+  photos-data:
+    name: travel-vibe_dados-fotos

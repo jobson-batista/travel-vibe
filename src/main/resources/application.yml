@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: travel-vibe
+  datasource:
+    url: ${TRAVEL_DB_URL:jdbc:postgresql://localhost:5432/travel}
+    username: ${TRAVEL_DB_USER:travel}
+    password: ${TRAVEL_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  session:
+    timeout: 30d
+    jdbc:
+      initialize-schema: never
+      cleanup-cron: "0 */30 * * * *"
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${TRAVEL_PORT:8080}
+  forward-headers-strategy: ${TRAVEL_FORWARD_HEADERS:none}
+  shutdown: graceful
+  mime-mappings:
+    webmanifest: application/manifest+json
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: ${TRAVEL_COOKIE_SECURE:true}
+        same-site: lax
+        max-age: 30d
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: false
+  info:
+    env:
+      enabled: false
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+
+travel:
+  photos-dir: ${TRAVEL_PHOTOS_DIR:./data/photos}
+  cookie-secure: ${TRAVEL_COOKIE_SECURE:true}
+  login-max-attempts: ${TRAVEL_LOGIN_MAX_ATTEMPTS:5}
+  login-lockout: ${TRAVEL_LOGIN_LOCKOUT:15m}
+  nominatim-url: ${TRAVEL_NOMINATIM_URL:https://nominatim.openstreetmap.org}
+  nominatim-user-agent: ${TRAVEL_NOMINATIM_USER_AGENT:travel-vibe-app/0.1}

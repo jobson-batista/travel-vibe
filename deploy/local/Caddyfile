@@ -1,0 +1,20 @@
+# HTTPS on the local network so a phone can use the app (GPS, camera, offline need a secure page).
+# The certificate comes from Caddy's own local authority: the phone must trust its root once.
+{
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	default_sni {$TRAVEL_LAN_IP}
+	admin off
+}
+
+https://{$TRAVEL_LAN_IP}:8443 {
+	reverse_proxy app:8080
+	# Only the root certificate (public) is offered here, so the phone can install it.
+	handle /local-ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+}
