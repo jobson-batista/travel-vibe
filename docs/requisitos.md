@@ -22,6 +22,16 @@ O usuário viaja de carro várias vezes por mês e quer registrar os lugares que
 | RF09 | Por padrão, os registros só são visíveis para **amigos aprovados**. |
 | RF10 | Os registros dos amigos aparecem numa **tela separada** (feed de atividades), sem se misturar aos seus. |
 | RF11 | **Funcionamento offline**: dá para registrar (incluindo fotos) sem internet; quando a conexão volta, o app envia os registros ao servidor e se atualiza. |
+| RF12 | **Perto de mim** (20/12/2026): pelo GPS, listar os lugares meus e dos amigos num raio escolhido (5, 20, 50 ou 200 km), do mais perto para o mais longe, com atalhos para o Google Maps e o Waze. Funciona offline com a última cópia salva. |
+| RF13 | **Quero ir**: salvar lugares de amigos numa lista própria; eles ganham destaque no "Perto de mim" e podem ser filtrados. |
+| RF14 | **Guia da cidade**: escolher uma cidade e ver tudo o que eu e meus amigos marcamos lá, ordenado pela nota e separado em comer, dormir e visitar. |
+| RF15 | **Dicas curtas** no registro (opcionais): "peça", "evite", faixa de preço (1 a 4) e melhor horário. |
+| RF16 | **Mapa dos amigos**: todos os lugares dos amigos num mapa, com filtro por amigo e por nota. |
+| RF17 | **Viagens**: agrupar lugares numa viagem (nome, ida e volta), ver o trajeto no mapa na ordem da visita; os amigos aprovados também veem. |
+| RF18 | **Recomendar para um amigo**: enviar um lugar com um recado; só para amigos que também podem ver o lugar (RF09). |
+| RF19 | **Comentários** de amigos nos registros. Quem pode ver o lugar pode comentar; apaga o autor do comentário ou o dono do lugar. |
+| RF20 | **Tema claro e escuro**, com um botão (switch) na Conta e no login; sem escolha, segue o tema do aparelho. |
+| RF21 | **Foto de perfil** (20/12/2026): trocar e remover em Conta; aparece no topo, no feed, nos comentários e na lista de amigos. Sem foto, mostra a inicial do nome. |
 
 ## Pontos em aberto
 - Tecnologias (frontend, backend, banco, armazenamento das fotos) e onde hospedar.

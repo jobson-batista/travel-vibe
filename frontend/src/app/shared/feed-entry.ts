@@ -14,7 +14,7 @@ import { Rating, TypeChip } from './rating';
   template: `
     <article class="post" [attr.aria-label]="place().name + ', registrado por ' + author()">
       <header class="post-author">
-        <app-avatar [name]="author()" />
+        <app-avatar [name]="author()" [photo]="place().authorAvatar" />
         <span class="who">
           <strong>{{ author() }}</strong>
           <span class="muted small">{{ where() }}<time [attr.datetime]="place().visitedOn">{{ date() }}</time></span>
@@ -26,6 +26,13 @@ import { Rating, TypeChip } from './rating';
       <h2 class="post-title"><a [routerLink]="['/place', place().id]">{{ place().name }}</a></h2>
       <div class="line"><app-rating [value]="place().rating" /><app-type-chip [type]="place().type" /></div>
       @if (place().comment) { <p class="post-comment">{{ place().comment }}</p> }
+      @if (place().commentCount || place().saved || place().tripName) {
+        <p class="post-meta">
+          @if (place().saved) { <span class="badge">Quero ir</span> }
+          @if (place().commentCount; as n) { <a [routerLink]="['/place', place().id]">{{ n === 1 ? '1 comentário' : n + ' comentários' }}</a> }
+          @if (place().tripId && place().tripName) { <a [routerLink]="['/trip', place().tripId]">Viagem: {{ place().tripName }}</a> }
+        </p>
+      }
     </article>`,
 })
 export class FeedEntry {

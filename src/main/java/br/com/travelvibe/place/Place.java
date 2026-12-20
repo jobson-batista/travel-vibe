@@ -54,6 +54,21 @@ public class Place {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "tip_order", length = 200)
+    private String tipOrder;
+
+    @Column(name = "tip_avoid", length = 200)
+    private String tipAvoid;
+
+    @Column(name = "price_level")
+    private Short priceLevel;
+
+    @Column(name = "best_time", length = 100)
+    private String bestTime;
+
+    @Column(name = "trip_id")
+    private UUID tripId;
+
     protected Place() {}
 
     public Place(UUID id, UUID userId, Instant createdAt) {
@@ -76,6 +91,15 @@ public class Place {
         this.updatedAt = updatedAt;
     }
 
+    /** Short tips and the trip; every value already validated by the service. */
+    public void updateExtras(String tipOrder, String tipAvoid, Integer priceLevel, String bestTime, UUID tripId) {
+        this.tipOrder = tipOrder;
+        this.tipAvoid = tipAvoid;
+        this.priceLevel = priceLevel == null ? null : priceLevel.shortValue();
+        this.bestTime = bestTime;
+        this.tripId = tripId;
+    }
+
     public UUID getId() { return id; }
     public UUID getUserId() { return userId; }
     public String getName() { return name; }
@@ -89,4 +113,9 @@ public class Place {
     public LocalDate getVisitedOn() { return visitedOn; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public String getTipOrder() { return tipOrder; }
+    public String getTipAvoid() { return tipAvoid; }
+    public Short getPriceLevel() { return priceLevel; }
+    public String getBestTime() { return bestTime; }
+    public UUID getTripId() { return tripId; }
 }

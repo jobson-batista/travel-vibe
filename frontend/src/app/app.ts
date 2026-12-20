@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { buildVersion } from './core/build-info';
 import { SessionService } from './core/session.service';
 import { SyncService } from './core/sync.service';
 import { UiService } from './core/ui.service';
 import { Avatar } from './shared/avatar';
 import { Icon } from './shared/icon';
+import { Logo } from './shared/logo';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Avatar],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Avatar, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
 })
@@ -17,6 +19,7 @@ export class App {
   protected readonly session = inject(SessionService);
   protected readonly syncService = inject(SyncService);
   protected readonly ui = inject(UiService);
+  protected readonly buildVersion = buildVersion;
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 

@@ -26,6 +26,12 @@ public class User {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "avatar_id")
+    private UUID avatarId;
+
+    @Column(name = "avatar_type", length = 20)
+    private String avatarType;
+
     protected User() {}
 
     public User(String email, String name, String passwordHash, Instant createdAt) {
@@ -41,4 +47,11 @@ public class User {
     public String getName() { return name; }
     public String getPasswordHash() { return passwordHash; }
     public Instant getCreatedAt() { return createdAt; }
+    public UUID getAvatarId() { return avatarId; }
+    public String getAvatarType() { return avatarType; }
+
+    public void changeAvatar(UUID id, String contentType) {
+        this.avatarId = id;
+        this.avatarType = contentType;
+    }
 }

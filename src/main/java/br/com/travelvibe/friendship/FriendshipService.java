@@ -20,7 +20,7 @@ public class FriendshipService {
 
     private static final Logger log = LoggerFactory.getLogger(FriendshipService.class);
 
-    public record Contact(String friendshipId, String userId, String name) {}
+    public record Contact(String friendshipId, String userId, String name, String avatarId) {}
 
     public record Friendships(List<Contact> friends, List<Contact> receivedRequests) {}
 
@@ -102,7 +102,9 @@ public class FriendshipService {
                 .stream().collect(Collectors.toMap(User::getId, Function.identity()));
         Function<Friendship, Contact> toContact = f -> {
             UUID other = f.other(me);
-            return new Contact(f.getId().toString(), other.toString(), people.get(other).getName());
+            User u = people.get(other);
+            return new Contact(f.getId().toString(), other.toString(), u.getName(),
+                    u.getAvatarId() == null ? null : u.getAvatarId().toString());
         };
         List<Contact> friends = all.stream().filter(f -> f.getStatus() == Friendship.Status.ACCEPTED)
                 .map(toContact).toList();

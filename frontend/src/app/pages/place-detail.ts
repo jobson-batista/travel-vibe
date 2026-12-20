@@ -7,27 +7,37 @@ import { L, createMap } from '../core/map';
 import { Place } from '../core/models';
 import { SyncService } from '../core/sync.service';
 import { UiService } from '../core/ui.service';
+import { ExploreService, PRICE_LABELS, googleMapsUrl, wazeUrl } from '../core/explore.service';
+import { Comments } from '../shared/comments';
 import { Icon } from '../shared/icon';
+import { Recommend } from '../shared/recommend';
 import { PhotoCarousel, PhotoSource } from '../shared/photo-carousel';
 import { Rating, TypeChip } from '../shared/rating';
 
-/** Mine from IndexedDB; a friend's from the saved feed or the API (the server checks the friendship). */
+/**
+ * Mine from IndexedDB (fresh "Quero ir"/comment data from the API when online).
+ * A friend's from the API when online (the server checks the friendship), else from the copies on the device.
+ */
 async function findPlace(id: string): Promise<Place | null> {
   const mine = await db.myPlace(id);
-  if (mine) return { ...mine, mine: true };
-  const feed = (await db.cacheGet<Place[]>('feed')) || [];
-  const fromFeed = feed.find((p) => p.id === id);
-  if (fromFeed) return fromFeed;
-  try {
-    return await api.get<Place>(`/api/places/${id}`);
-  } catch {
-    return null;
+  if (navigator.onLine) {
+    try {
+      const fromServer = await api.get<Place>(`/api/places/${id}`);
+      // My local copy may have edits not yet sent: keep its fields, take only the social counters.
+      return mine ? { ...mine, mine: true, commentCount: fromServer.commentCount } : fromServer;
+    } catch { /* fall back to the device copies */ }
   }
+  if (mine) return { ...mine, mine: true };
+  for (const key of ['feed', 'friendPlaces', 'saved']) {
+    const found = ((await db.cacheGet<Place[]>(key)) || []).find((p) => p.id === id);
+    if (found) return found;
+  }
+  return null;
 }
 
 @Component({
   selector: 'app-place-detail',
-  imports: [RouterLink, Icon, Rating, TypeChip, PhotoCarousel],
+  imports: [RouterLink, Icon, Rating, TypeChip, PhotoCarousel, Comments, Recommend],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (place(); as p) {
@@ -39,16 +49,35 @@ async function findPlace(id: string): Promise<Place | null> {
       <h1 class="title">{{ p.name }}</h1>
       <div class="line"><app-rating [value]="p.rating" /><app-type-chip [type]="p.type" /></div>
       <p class="muted">Visitado em {{ date(p.visitedOn) }}</p>
+      @if (p.tripId && p.tripName) {
+        <p class="muted">Parte da viagem <a [routerLink]="['/trip', p.tripId]">{{ p.tripName }}</a></p>
+      }
       @if (p.comment) { <p class="comment">{{ p.comment }}</p> }
+      @if (p.tipOrder || p.tipAvoid || p.priceLevel || p.bestTime) {
+        <dl class="tips">
+          @if (p.tipOrder) { <div><dt>Peça</dt><dd>{{ p.tipOrder }}</dd></div> }
+          @if (p.tipAvoid) { <div><dt>Evite</dt><dd>{{ p.tipAvoid }}</dd></div> }
+          @if (p.priceLevel) { <div><dt>Preço</dt><dd>{{ prices[p.priceLevel] }}</dd></div> }
+          @if (p.bestTime) { <div><dt>Melhor horário</dt><dd>{{ p.bestTime }}</dd></div> }
+        </dl>
+      }
       <div class="map" #mapArea></div>
       <p class="muted small">{{ address(p) }}</p>
       <div class="actions">
-        <a class="button" target="_blank" rel="noopener" [href]="directions(p)"><app-icon name="ROUTE" />Como chegar</a>
+        @if (!p.mine) {
+          <button type="button" class="button" [class.secondary]="p.saved" [attr.aria-pressed]="!!p.saved" (click)="toggleSaved(p)">
+            <app-icon name="BOOKMARK" />{{ p.saved ? 'Na sua lista "Quero ir"' : 'Quero ir' }}
+          </button>
+        }
+        <a class="button" [class.secondary]="!p.mine" target="_blank" rel="noopener" [href]="directions(p)"><app-icon name="ROUTE" />Google Maps</a>
+        <a class="button secondary" target="_blank" rel="noopener" [href]="waze(p)">Waze</a>
         @if (p.mine) {
           <a class="button secondary" [routerLink]="['/edit', p.id]">Editar</a>
           <button type="button" class="button text-danger" (click)="remove(p)">Excluir</button>
         }
       </div>
+      <div class="recommend-area"><app-recommend [placeId]="p.id" /></div>
+      <app-comments [placeId]="p.id" />
     } @else if (notFound()) {
       <h1 class="title">Lugar não encontrado</h1>
       <a routerLink="/places">Voltar</a>
@@ -92,7 +121,15 @@ export class PlaceDetailPage {
 
   protected date = formatDate;
   protected address = (p: Place) => [p.address, p.city].filter(Boolean).join(', ') || 'Sem endereço registrado';
-  protected directions = (p: Place) => `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`;
+  protected directions = googleMapsUrl;
+  protected waze = wazeUrl;
+  protected readonly prices = PRICE_LABELS;
+  private readonly explore = inject(ExploreService);
+
+  protected async toggleSaved(p: Place): Promise<void> {
+    const saved = await this.explore.toggleSaved(p);
+    if (saved !== null) this.place.set({ ...p, saved });
+  }
 
   protected async remove(p: Place): Promise<void> {
     if (!(await this.ui.confirm(`Excluir "${p.name}" e as fotos dele? Não dá para desfazer.`, 'Excluir lugar'))) return;

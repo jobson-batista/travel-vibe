@@ -5,7 +5,13 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY frontend/ ./
-RUN npx ng build
+# Build version for the footer: <short commit>-DD-MM-YYYY. Only .git/HEAD and the refs enter the
+# context (.dockerignore); BUILD_COMMIT overrides them. The wildcard lets the build run without .git.
+ARG BUILD_COMMIT=""
+ARG BUILD_TIMEZONE=America/Sao_Paulo
+COPY .gi[t]/ /git/
+RUN BUILD_COMMIT="$BUILD_COMMIT" BUILD_TIMEZONE="$BUILD_TIMEZONE" \
+    npx ng build --define "BUILD_VERSION='$(node scripts/build-version.mjs /git)'"
 
 # 2) Backend: Spring Boot jar with the built frontend in static/.
 FROM eclipse-temurin:25-jdk-alpine AS build

@@ -20,9 +20,14 @@ Tela escura, em que a foto é a protagonista, como no BeReal.: fundo preto, text
 
 Não há cor de destaque: a hierarquia vem do branco contra o cinza e do peso da fonte.
 
+**Tema claro** (desde 20/12/2026, switch em Conta e no login; sem escolha, segue o aparelho): fundo `#ffffff`, texto `#000000`, superfície `#f2f2f7`, filete `#d1d1d6`, cinza `#6c6c70`, perigo `#d70015`. No CSS os nomes são de papel (`--bg`, `--fg`, `--surface`, `--muted`…), não de cor.
+
 **Tipografia:** `system-ui` (SF Pro no iPhone, Roboto no Android) em todo o app. Nome do app com peso 800 e espaçamento negativo. Títulos com peso 700, texto com 400 e 500. Escala: 13 / 15 / 17 / 22 / 28 px. Sem caixa alta.
 
 **Forma:** foto e caixas com cantos de 16 px; botões em pílula (999 px); avatar redondo com a inicial.
+
+## Logo
+Nome "travel vibe" em minúsculas, desenhado com traço grosso de pontas redondas, terminando num alfinete de mapa no lugar do ponto final. Branco sobre preto. Monograma "tv" para tamanhos pequenos. Arquivos, tamanhos e regras em `docs/logo/README.md`. No app: logo de 22 px no topo, 44 px no login e 16 px com 35% de opacidade no rodapé (fim da página, só com sessão aberta), com a versão da build embaixo (`hashcommit-DD-MM-AAAA`, 11 px, cinza).
 
 ## Layout
 ```
@@ -53,8 +58,14 @@ Não há cor de destaque: a hierarquia vem do branco contra o cinza e do peso da
 - **Meus lugares:** abas de texto "Lista | Mapa", filtros em pílulas e uma linha por lugar com miniatura arredondada.
 - **Registrar:** botão central branco na navegação. Formulário em blocos escuros, na ordem onde → o quê → o que achou → fotos.
 
+## Telas novas (20/12/2026)
+- **Explorar** (barra de baixo, entre Lugares e o botão central): abas Perto, Quero ir e Cidades. "Perto" lista por distância com botões Google Maps e Waze; "Cidades" agrupa em Comer e beber, Dormir, Visitar e fazer.
+- **Amigos**: abas Recentes (feed, com "Recomendados para você" no topo) e Mapa (todos os lugares dos amigos, com filtros).
+- **Lugares**: abas Lista, Mapa e Viagens. A viagem abre com o trajeto no mapa e os lugares numerados na ordem da visita (é uma sequência de verdade).
+- **Detalhe do lugar**: dicas num bloco (Peça, Evite, Preço, Melhor horário), "Quero ir", Google Maps e Waze, recomendar e comentários.
+
 ## O que não copiamos do BeReal.
-Foto dupla selfie + cena, horário obrigatório para postar, RealMojis, curtidas, comentários de amigos, "amigos de amigos" ou qualquer audiência pública (RF09), além do nome, da logo e da arte do app.
+Foto dupla selfie + cena, horário obrigatório para postar, RealMojis, curtidas, "amigos de amigos" ou qualquer audiência pública (RF09), além do nome, da logo e da arte do app.
 
 ## UX que continua valendo
 - A nota tem rótulo em palavras (Ruim, Fraco, Ok, Bom, Excelente).

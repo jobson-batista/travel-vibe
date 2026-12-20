@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record PlaceRequest(
         @NotBlank @Size(max = 120) String name,
@@ -20,4 +21,9 @@ public record PlaceRequest(
         @NotNull @Min(1) @Max(5) Integer rating,
         @Size(max = 2000) String comment,
         @NotNull LocalDate visitedOn,
-        @NotNull Instant updatedAt) {}
+        @NotNull Instant updatedAt,
+        @Size(max = 200) String tipOrder,
+        @Size(max = 200) String tipAvoid,
+        @Min(1) @Max(4) Integer priceLevel,
+        @Size(max = 100) String bestTime,
+        UUID tripId) {}

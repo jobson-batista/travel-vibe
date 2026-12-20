@@ -4,6 +4,9 @@
 !.mvn/
 !src/main/
 !frontend/
+!.git/HEAD
+!.git/refs/heads/
+!.git/packed-refs
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/

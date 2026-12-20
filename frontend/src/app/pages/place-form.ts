@@ -3,9 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { api } from '../core/api';
 import * as db from '../core/db';
+import { PRICE_LABELS } from '../core/explore.service';
 import { MAX_PHOTOS, RATING_LABELS, TYPE_ENTRIES, localToday, shrinkPhoto } from '../core/format';
+import { TripsService } from '../core/trips.service';
 import { BRAZIL, L, createMap } from '../core/map';
-import { GeoResult, LocalPhoto, Place, PlaceType } from '../core/models';
+import { GeoResult, LocalPhoto, Place, PlaceType, Trip } from '../core/models';
 import { SessionService } from '../core/session.service';
 import { SyncService } from '../core/sync.service';
 import { UiService } from '../core/ui.service';
@@ -77,6 +79,38 @@ interface Thumb { key: string; src: string; remove: () => void; }
         </fieldset>
 
         <fieldset class="box">
+          <legend>Dicas para quem for (opcional)</legend>
+          <div class="field"><label for="tip-order">Peça / não deixe de</label>
+            <input id="tip-order" name="tipOrder" maxlength="200" placeholder="Ex.: a sopa de capeletti" [(ngModel)]="tipOrder" /></div>
+          <div class="field"><label for="tip-avoid">Evite</label>
+            <input id="tip-avoid" name="tipAvoid" maxlength="200" placeholder="Ex.: fim de semana, lota" [(ngModel)]="tipAvoid" /></div>
+          <div class="field">
+            <span class="label" id="price-label">Preço</span>
+            <div class="type-picker" role="radiogroup" aria-labelledby="price-label">
+              @for (n of [1, 2, 3, 4]; track n) {
+                <button type="button" class="chip option" role="radio" [attr.aria-checked]="priceLevel() === n"
+                        [attr.aria-label]="priceNames[n]" (click)="priceLevel.set(priceLevel() === n ? null : n)">{{ prices[n] }}</button>
+              }
+            </div>
+          </div>
+          <div class="field"><label for="best-time">Melhor horário</label>
+            <input id="best-time" name="bestTime" maxlength="100" placeholder="Ex.: pôr do sol, almoço em dia de semana" [(ngModel)]="bestTime" /></div>
+        </fieldset>
+
+        <fieldset class="box">
+          <legend>Viagem (opcional)</legend>
+          @if (trips().length) {
+            <div class="field"><label for="trip">Faz parte da viagem</label>
+              <select id="trip" name="tripId" [(ngModel)]="tripId">
+                <option [ngValue]="null">Nenhuma</option>
+                @for (t of trips(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+              </select></div>
+          } @else {
+            <p class="muted small">Agrupe lugares numa viagem, como "Serra Gaúcha, jan/2027". <a routerLink="/places" [queryParams]="{ view: 'trips' }">Criar uma viagem</a></p>
+          }
+        </fieldset>
+
+        <fieldset class="box">
           <legend>Fotos (até {{ maxPhotos }})</legend>
           <div class="gallery">
             @for (t of thumbs(); track t.key) {
@@ -112,6 +146,14 @@ export class PlaceFormPage {
   protected comment = '';
   protected visitedOn = this.today;
   protected query = '';
+  protected tipOrder = '';
+  protected tipAvoid = '';
+  protected bestTime = '';
+  protected tripId: string | null = null;
+  protected readonly prices = PRICE_LABELS;
+  protected readonly priceNames = ['', 'Barato', 'Preço médio', 'Caro', 'Muito caro'];
+  protected readonly priceLevel = signal<number | null>(null);
+  protected readonly trips = signal<Trip[]>([]);
   protected readonly type = signal<PlaceType>('RESTAURANT');
   protected readonly rating = signal(0);
   protected readonly ready = signal(false);
@@ -136,6 +178,7 @@ export class PlaceFormPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly tripService = inject(TripsService);
 
   protected readonly thumbs = computed<Thumb[]>(() => [
     ...this.serverPhotos().map((pid) => ({ key: pid, src: `/api/photos/${pid}`, remove: () => {
@@ -180,8 +223,15 @@ export class PlaceFormPage {
       this.rating.set(found.rating);
       this.position = { lat: found.latitude, lon: found.longitude };
       this.serverPhotos.set([...found.photos]);
+      this.tipOrder = found.tipOrder ?? '';
+      this.tipAvoid = found.tipAvoid ?? '';
+      this.bestTime = found.bestTime ?? '';
+      this.priceLevel.set(found.priceLevel ?? null);
+      this.tripId = found.tripId ?? null;
       this.pendingPhotos.set(await db.placePhotos(found.id));
     }
+    this.trips.set((await this.tripService.mine()).items);
+    if (this.tripId && !this.trips().some((t) => t.id === this.tripId)) this.tripId = null;
     this.ready.set(true);
   }
 
@@ -286,6 +336,9 @@ export class PlaceFormPage {
       address: this.address.trim() || null, city: this.city.trim() || null, rating: this.rating(),
       comment: this.comment.trim() || null, visitedOn: this.visitedOn, updatedAt: now,
       createdAt: this.base.createdAt || now, photos: this.serverPhotos(), mine: true, authorName: this.session.me()?.name,
+      tipOrder: this.tipOrder.trim() || null, tipAvoid: this.tipAvoid.trim() || null, priceLevel: this.priceLevel(),
+      bestTime: this.bestTime.trim() || null, tripId: this.tripId,
+      tripName: this.trips().find((t) => t.id === this.tripId)?.name ?? null,
     };
     await db.savePlaceLocal(place, this.newPhotos(), this.deletedPhotos);
     await this.sync.refreshPending();
