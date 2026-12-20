@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -28,19 +29,30 @@ public class NominatimClient implements Geocoder {
     private static final List<String> CITY_KEYS = List.of("city", "town", "village", "municipality", "county");
 
     private final RestClient http;
+    private final long minIntervalMs;
     private long lastCall;
 
+    @Autowired // the other constructor is for tests only
     public NominatimClient(TravelProperties props) {
+        this(RestClient.builder()
+                .baseUrl(props.nominatimUrl())
+                .requestFactory(requestFactory())
+                .defaultHeader("User-Agent", props.nominatimUserAgent())
+                .defaultHeader("Accept-Language", "pt-BR,pt;q=0.9"), MIN_INTERVAL_MS);
+    }
+
+    /** For tests: a prepared builder (e.g. bound to a mock server) and the pause between calls. */
+    NominatimClient(RestClient.Builder builder, long minIntervalMs) {
+        this.http = builder.build();
+        this.minIntervalMs = minIntervalMs;
+    }
+
+    private static JdkClientHttpRequestFactory requestFactory() {
         var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NEVER).build();
         var factory = new JdkClientHttpRequestFactory(client);
         factory.setReadTimeout(Duration.ofSeconds(8));
-        this.http = RestClient.builder()
-                .baseUrl(props.nominatimUrl())
-                .requestFactory(factory)
-                .defaultHeader("User-Agent", props.nominatimUserAgent())
-                .defaultHeader("Accept-Language", "pt-BR,pt;q=0.9")
-                .build();
+        return factory;
     }
 
     @Override
@@ -67,7 +79,7 @@ public class NominatimClient implements Geocoder {
     }
 
     private synchronized void waitTurn() {
-        long wait = lastCall + MIN_INTERVAL_MS - System.currentTimeMillis();
+        long wait = lastCall + minIntervalMs - System.currentTimeMillis();
         if (wait > 0) {
             try {
                 Thread.sleep(wait);

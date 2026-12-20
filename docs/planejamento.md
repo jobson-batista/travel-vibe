@@ -22,6 +22,9 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 11d | Frontend reescrito em Angular 22 com o visual escuro inspirado no BeReal. (todas as telas; build no Docker) | ✅ |
 | 11e | Logo, versão da build no rodapé, tema claro/escuro e funções de viagem: Perto de mim, Quero ir, guia da cidade, dicas, mapa dos amigos, viagens, recomendações e comentários (RF12–RF20) | ✅ |
 | 11f | Foto de perfil: trocar e remover em Conta, exibida no topo, feed, comentários e amigos (RF21) | ✅ |
+| 11g | Nome de usuário único, login por e-mail ou usuário e tela Editar perfil com troca de senha (RF22–RF23) | ✅ |
+| 11h | Data e hora nos comentários e participantes na viagem (RF24–RF25) | ✅ |
+| 11i | Testes unitários das regras de negócio (backend e frontend) com cobertura mínima de 90% e pipeline de testes nos pull requests | ✅ |
 | 12 | Deploy na AWS (EC2 + S3 + SSM + Caddy) | ⏸️ fora desta fase |
 
 ## Decisões tomadas sem consulta

@@ -61,11 +61,28 @@ cd frontend && npm ci && npm start
 O código da interface fica em `frontend/`. O `src/main/resources/static/` não é versionado: o Dockerfile compila o Angular e copia o resultado para lá antes de gerar o jar. Todo o CSS fica em `frontend/src/styles.css`, porque a CSP bloqueia `<style>` inline.
 
 ### Testes
-Os testes de integração sobem um Postgres com Testcontainers (precisam do Docker):
+O backend tem testes unitários (regras de negócio, com Mockito, sem banco) e testes de integração (sobem um Postgres com Testcontainers, então precisam do Docker). O `verify` roda os dois e falha se a cobertura de linhas ou de desvios (if/else) ficar abaixo de 90%:
 
 ```bash
-./mvnw test
+./mvnw verify
 ```
+
+Só os testes unitários, rápidos e sem Docker:
+
+```bash
+./mvnw test -Dtest='!ApiIntegrationTest'
+```
+
+O frontend usa Vitest. Os testes cobrem as regras de `frontend/src/app/core/` (fila offline, sincronização, API, sessão, tema, distâncias e formatação) e falham abaixo de 90%:
+
+```bash
+cd frontend && npm test
+```
+
+Os relatórios de cobertura ficam em `target/site/jacoco/index.html` e `frontend/coverage/frontend/index.html`.
+
+### Pipeline de testes
+Todo pull request (e cada push na `main`) roda `.github/workflows/tests.yml` no GitHub Actions, com dois jobs: **Backend (Java)** (`./mvnw verify`) e **Frontend (Angular)** (`npm test` e `npm run build`). Os relatórios de cobertura ficam como artefatos da execução. Para impedir o merge com testes falhando, marque os dois jobs como obrigatórios em *Settings → Branches → Branch protection rules* da `main`.
 
 ## Variáveis de ambiente
 | Variável | Padrão | Uso |
