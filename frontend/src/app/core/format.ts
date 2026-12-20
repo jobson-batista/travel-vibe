@@ -27,6 +27,32 @@ export function initial(name: string | null | undefined): string {
 
 export const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
+/**
+ * Crops the centre square of a photo and shrinks it to {@code size} px, as JPEG. Drawing on a canvas also drops the
+ * file's metadata (EXIF, including where it was taken).
+ */
+export function squareAvatar(file: File, size = 512): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const out = Math.min(size, side);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = out;
+      canvas.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2,
+        side, side, 0, 0, out, out);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Falha ao processar a foto.'))), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Não foi possível ler essa imagem.'));
+    };
+    img.src = url;
+  });
+}
+
 /** Shrinks a photo on the phone to ~1600 px on the longest side, as JPEG. */
 export function shrinkPhoto(file: File, maxSide = 1600): Promise<Blob> {
   return new Promise((resolve, reject) => {

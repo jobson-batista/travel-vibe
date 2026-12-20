@@ -472,4 +472,61 @@ class ApiIntegrationTest {
         assertThat(beto.delete("/api/recommendations/" + recId).status()).isEqualTo(204);
         assertThat(beto.get("/api/recommendations").json().size()).isZero();
     }
+
+    // ---------- Profile photo ----------
+
+    @Test
+    void profilePhotoIsSeenOnlyByWhoAlreadySeesTheName() {
+        var ana = loggedIn("Yara");
+        var beto = loggedIn("Zeca");
+        var carla = loggedIn("Alba");
+        var eva = loggedIn("Bia");
+        var stranger = loggedIn("Caio");
+        befriend(beto, ana);
+        befriend(beto, carla); // carla is not ana's friend
+        String place = newPlace(beto, "Cachoeira");
+
+        var fake = ana.putFile("/api/me/avatar", "<svg onload=alert(1)>".getBytes(), "a.png", "image/png");
+        assertThat(fake.status()).isEqualTo(400);
+        assertThat(ana.putFile("/api/me/avatar", new byte[2 * 1024 * 1024 + 1], "a.jpg", "image/jpeg").status())
+                .isEqualTo(400);
+
+        var up = ana.putFile("/api/me/avatar", JPEG, "eu.jpg", "image/jpeg");
+        assertThat(up.status()).isEqualTo(200);
+        String avatar = up.json().get("avatarId").asString();
+        assertThat(ana.get("/api/me").json().get("avatarId").asString()).isEqualTo(avatar);
+        String url = "/api/avatars/" + avatar;
+
+        var mine = ana.get(url);
+        assertThat(mine.status()).isEqualTo(200);
+        assertThat(mine.raw().headers().firstValue("Content-Type")).hasValue("image/jpeg");
+        assertThat(beto.get(url).status()).isEqualTo(200); // friend
+        assertThat(beto.get("/api/friendships").json().get("friends").toString()).contains(avatar);
+        assertThat(stranger.get(url).status()).isEqualTo(404);
+        assertThat(carla.get(url).status()).isEqualTo(404);
+
+        // A received friend request shows the name, so it shows the photo too; the sender learns nothing.
+        assertThat(ana.post("/api/friendships", Map.of("email", emailOf(eva))).status()).isEqualTo(202);
+        assertThat(eva.get(url).status()).isEqualTo(200);
+
+        // A comment shows the name to the place owner's friends.
+        ana.post("/api/places/" + place + "/comments", Map.of("text", "Água gelada"));
+        assertThat(carla.get("/api/places/" + place + "/comments").json().get(0).get("authorAvatar").asString())
+                .isEqualTo(avatar);
+        assertThat(carla.get(url).status()).isEqualTo(200);
+        assertThat(stranger.get(url).status()).isEqualTo(404);
+
+        String replaced = ana.putFile("/api/me/avatar", JPEG, "eu2.jpg", "image/jpeg").json().get("avatarId").asString();
+        assertThat(replaced).isNotEqualTo(avatar);
+        assertThat(ana.get(url).status()).isEqualTo(404);
+        assertThat(beto.get("/api/places").json().toString()).doesNotContain(avatar);
+        String anaPlace = newPlace(ana, "Mirante");
+        assertThat(beto.get("/api/places/" + anaPlace).json().get("authorAvatar").asString()).isEqualTo(replaced);
+
+        var removed = ana.delete("/api/me/avatar");
+        assertThat(removed.status()).isEqualTo(200);
+        assertThat(removed.json().get("avatarId").isNull()).isTrue();
+        assertThat(ana.get("/api/avatars/" + replaced).status()).isEqualTo(404);
+        assertThat(ana.delete("/api/me/avatar").status()).isEqualTo(200);
+    }
 }

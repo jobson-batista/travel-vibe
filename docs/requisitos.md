@@ -31,6 +31,7 @@ O usuário viaja de carro várias vezes por mês e quer registrar os lugares que
 | RF18 | **Recomendar para um amigo**: enviar um lugar com um recado; só para amigos que também podem ver o lugar (RF09). |
 | RF19 | **Comentários** de amigos nos registros. Quem pode ver o lugar pode comentar; apaga o autor do comentário ou o dono do lugar. |
 | RF20 | **Tema claro e escuro**, com um botão (switch) na Conta e no login; sem escolha, segue o tema do aparelho. |
+| RF21 | **Foto de perfil** (20/12/2026): trocar e remover em Conta; aparece no topo, no feed, nos comentários e na lista de amigos. Sem foto, mostra a inicial do nome. |
 
 ## Pontos em aberto
 - Tecnologias (frontend, backend, banco, armazenamento das fotos) e onde hospedar.

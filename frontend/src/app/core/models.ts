@@ -17,6 +17,7 @@ export interface Place {
   createdAt?: string;
   updatedAt: string;
   authorName?: string;
+  authorAvatar?: string | null;
   mine: boolean;
   photos: string[];
   tipOrder?: string | null;
@@ -45,6 +46,7 @@ export interface Trip {
 export interface PlaceComment {
   id: string;
   authorName: string;
+  authorAvatar?: string | null;
   text: string;
   createdAt: string;
   mine: boolean;
@@ -68,12 +70,14 @@ export interface Me {
   id: string;
   name: string;
   email: string;
+  avatarId?: string | null;
 }
 
 export interface FriendEntry {
   friendshipId: string;
   userId: string;
   name: string;
+  avatarId?: string | null;
 }
 
 export interface Friendships {

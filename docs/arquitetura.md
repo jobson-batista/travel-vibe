@@ -36,6 +36,7 @@ Todo o código segue `docs/SECURITY.md`. Pontos específicos deste app:
 - Comentários: `GET/POST /api/places/{id}/comments`, `DELETE /api/comments/{id}`.
 - Recomendações: `GET /api/places/{id}/recipients`, `GET/POST /api/recommendations`, `DELETE /api/recommendations/{id}`.
 - Viagens: `GET/POST /api/trips`, `GET/PUT/DELETE /api/trips/{id}`.
+- Foto de perfil: `PUT/DELETE /api/me/avatar` (devolve `/api/me` atualizado), `GET /api/avatars/{avatarId}`.
 - Fotos, amizades, conta e busca de endereço: como antes (`/api/photos`, `/api/friendships`, `/api/me`, `/api/auth/*`, `/api/geo/*`).
 
 ## Sincronização offline

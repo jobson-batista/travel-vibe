@@ -14,7 +14,7 @@ import { Rating, TypeChip } from './rating';
   template: `
     <article class="post" [attr.aria-label]="place().name + ', registrado por ' + author()">
       <header class="post-author">
-        <app-avatar [name]="author()" />
+        <app-avatar [name]="author()" [photo]="place().authorAvatar" />
         <span class="who">
           <strong>{{ author() }}</strong>
           <span class="muted small">{{ where() }}<time [attr.datetime]="place().visitedOn">{{ date() }}</time></span>

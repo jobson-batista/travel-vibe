@@ -15,7 +15,8 @@ import org.springframework.stereotype.Repository;
 public class PlaceSocialStore {
 
     /** A comment row with its author's display name. */
-    public record CommentRow(UUID id, UUID placeId, UUID authorId, String authorName, String text, Instant createdAt) {}
+    public record CommentRow(UUID id, UUID placeId, UUID authorId, String authorName, UUID authorAvatar, String text,
+                             Instant createdAt) {}
 
     private final JdbcClient jdbc;
 
@@ -65,24 +66,25 @@ public class PlaceSocialStore {
 
     public List<CommentRow> comments(UUID placeId) {
         return jdbc.sql("""
-                SELECT c.id, c.place_id, c.author_id, u.name, c.text, c.created_at
+                SELECT c.id, c.place_id, c.author_id, u.name, u.avatar_id, c.text, c.created_at
                 FROM place_comments c JOIN users u ON u.id = c.author_id
                 WHERE c.place_id = :p ORDER BY c.created_at, c.id""")
                 .param("p", placeId)
                 .query((rs, i) -> new CommentRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
-                        rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5),
-                        rs.getTimestamp(6).toInstant()))
+                        rs.getObject(3, UUID.class), rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6),
+                        rs.getTimestamp(7).toInstant()))
                 .list();
     }
 
-    public CommentRow addComment(UUID placeId, UUID authorId, String authorName, String text, Instant now) {
+    public CommentRow addComment(UUID placeId, UUID authorId, String authorName, UUID authorAvatar, String text,
+                                 Instant now) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO place_comments (id, place_id, author_id, text, created_at)
                 VALUES (:id, :p, :a, :t, :now)""")
                 .param("id", id).param("p", placeId).param("a", authorId).param("t", text)
                 .param("now", java.sql.Timestamp.from(now)).update();
-        return new CommentRow(id, placeId, authorId, authorName, text, now);
+        return new CommentRow(id, placeId, authorId, authorName, authorAvatar, text, now);
     }
 
     /** [comment author, place owner] for a comment, if it exists. */

@@ -1,7 +1,7 @@
 // Service worker: keeps the app available offline, plus the photos already seen.
 // Data (places and queue) lives in IndexedDB, managed by the app.
 // The Angular build gives files hashed names, so the install step reads index.html to find them.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const APP_CACHE = `app-${VERSION}`;
 const PHOTO_CACHE = 'photos-v1';
 const STATIC_FILES = [
@@ -49,8 +49,8 @@ self.addEventListener('fetch', (ev) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Photos: from the cache if already seen; otherwise from the network (and cache it).
-  if (url.pathname.startsWith('/api/photos/')) {
+  // Photos and profile photos (new id on every change): from the cache if already seen; otherwise from the network (and cache it).
+  if (url.pathname.startsWith('/api/photos/') || url.pathname.startsWith('/api/avatars/')) {
     ev.respondWith(caches.open(PHOTO_CACHE).then(async (cache) => {
       const cached = await cache.match(req);
       if (cached) return cached;

@@ -10,10 +10,10 @@ public record PlaceResponse(
         String city, int rating, String comment, LocalDate visitedOn, Instant createdAt,
         Instant updatedAt, String authorName, boolean mine, List<String> photos,
         String tipOrder, String tipAvoid, Integer priceLevel, String bestTime,
-        String tripId, String tripName, boolean saved, int commentCount) {
+        String tripId, String tripName, boolean saved, int commentCount, String authorAvatar) {
 
     /** Data about the place that comes from other tables, looked up in bulk by the service. */
-    record Context(String authorName, boolean mine, List<String> photos, String tripName, boolean saved, int commentCount) {}
+    record Context(String authorName, String authorAvatar, boolean mine, List<String> photos, String tripName, boolean saved, int commentCount) {}
 
     static PlaceResponse of(Place p, Context c) {
         return new PlaceResponse(p.getId().toString(), p.getName(), p.getType(), p.getLatitude(), p.getLongitude(),
@@ -21,6 +21,6 @@ public record PlaceResponse(
                 p.getUpdatedAt(), c.authorName(), c.mine(), c.photos(), p.getTipOrder(), p.getTipAvoid(),
                 p.getPriceLevel() == null ? null : p.getPriceLevel().intValue(), p.getBestTime(),
                 p.getTripId() == null || c.tripName() == null ? null : p.getTripId().toString(), c.tripName(),
-                c.saved(), c.commentCount());
+                c.saved(), c.commentCount(), c.authorAvatar());
     }
 }

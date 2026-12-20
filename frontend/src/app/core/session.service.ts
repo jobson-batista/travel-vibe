@@ -46,6 +46,12 @@ export class SessionService {
     this.sync.sync();
   }
 
+  /** Updates the signed-in user's data (e.g. a new profile photo), also on the device. */
+  async update(me: Me): Promise<void> {
+    await db.cachePut('me', me);
+    this.me.set(me);
+  }
+
   /** Session ended on the server: go to the login without deleting the offline queue. */
   expire(): void {
     if (!this.me()) return;

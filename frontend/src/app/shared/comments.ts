@@ -23,7 +23,7 @@ import { Avatar } from './avatar';
         <ul class="comment-list">
           @for (c of items(); track c.id) {
             <li>
-              <app-avatar [name]="c.authorName" />
+              <app-avatar [name]="c.authorName" [photo]="c.authorAvatar" />
               <div class="comment-body">
                 <strong>{{ c.mine ? 'Você' : c.authorName }}</strong>
                 <p>{{ c.text }}</p>

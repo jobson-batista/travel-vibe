@@ -36,7 +36,7 @@ public class PlaceService {
     public record SaveResult(PlaceResponse place, boolean created) {}
 
     /** A comment as the API returns it. {@code canDelete}: the author or the place owner. */
-    public record CommentResponse(String id, String authorName, String text, Instant createdAt,
+    public record CommentResponse(String id, String authorName, String authorAvatar, String text, Instant createdAt,
                                   boolean mine, boolean canDelete) {}
 
     /** Upper bound for "all friends' places" (enough for a small group; keeps the answer small). */
@@ -201,8 +201,9 @@ public class PlaceService {
         if (clean.isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Escreva o comentário.");
         }
-        String name = users.findById(me).map(User::getName).orElseThrow(NotFoundException::new);
-        return comment(social.addComment(placeId, me, name, clean, clock.instant()), me, p.getUserId());
+        User author = users.findById(me).orElseThrow(NotFoundException::new);
+        return comment(social.addComment(placeId, me, author.getName(), author.getAvatarId(), clean, clock.instant()),
+                me, p.getUserId());
     }
 
     /** The author or the place owner may delete. Idempotent; someone else gets 404. */
@@ -218,7 +219,8 @@ public class PlaceService {
 
     private static CommentResponse comment(PlaceSocialStore.CommentRow c, UUID me, UUID placeOwner) {
         boolean mine = c.authorId().equals(me);
-        return new CommentResponse(c.id().toString(), c.authorName(), c.text(), c.createdAt(), mine,
+        return new CommentResponse(c.id().toString(), c.authorName(),
+                c.authorAvatar() == null ? null : c.authorAvatar().toString(), c.text(), c.createdAt(), mine,
                 mine || placeOwner.equals(me));
     }
 
@@ -235,8 +237,8 @@ public class PlaceService {
         Map<UUID, List<String>> photosByPlace = photos.findByPlaceIdInOrderByCreatedAt(ids(list, Place::getId))
                 .stream().collect(Collectors.groupingBy(Photo::getPlaceId,
                         Collectors.mapping(f -> f.getId().toString(), Collectors.toList())));
-        Map<UUID, String> names = users.findByIdIn(ids(list, Place::getUserId)).stream()
-                .collect(Collectors.toMap(User::getId, User::getName));
+        Map<UUID, User> authors = users.findByIdIn(ids(list, Place::getUserId)).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
         Collection<UUID> placeIds = ids(list, Place::getId);
         Set<UUID> tripIds = list.stream().map(Place::getTripId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
         Map<UUID, String> tripNames = tripIds.isEmpty() ? Map.of() : trips.findAllById(tripIds).stream()
@@ -244,9 +246,13 @@ public class PlaceService {
         Set<UUID> saved = social.savedAmong(me, placeIds);
         Map<UUID, Integer> commentCounts = social.commentCounts(placeIds);
         return list.stream().map(p -> PlaceResponse.of(p, new PlaceResponse.Context(
-                names.get(p.getUserId()), p.getUserId().equals(me), photosByPlace.getOrDefault(p.getId(), List.of()),
+                authors.get(p.getUserId()).getName(), avatarOf(authors.get(p.getUserId())), p.getUserId().equals(me), photosByPlace.getOrDefault(p.getId(), List.of()),
                 p.getTripId() == null ? null : tripNames.get(p.getTripId()), saved.contains(p.getId()),
                 commentCounts.getOrDefault(p.getId(), 0)))).toList();
+    }
+
+    private static String avatarOf(User u) {
+        return u.getAvatarId() == null ? null : u.getAvatarId().toString();
     }
 
     private static Collection<UUID> ids(List<Place> list, Function<Place, UUID> field) {

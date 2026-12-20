@@ -51,7 +51,12 @@ public class AuthController {
             @NotBlank @Size(max = 254) String email,
             @NotBlank @Size(max = 128) String password) {}
 
-    public record MeResponse(String id, String name, String email) {}
+    public record MeResponse(String id, String name, String email, String avatarId) {
+        public static MeResponse of(User u) {
+            return new MeResponse(u.getId().toString(), u.getName(), u.getEmail(),
+                    u.getAvatarId() == null ? null : u.getAvatarId().toString());
+        }
+    }
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
@@ -102,7 +107,7 @@ public class AuthController {
         }
         log.info("User signed up: userId={}", u.getId());
         startSession(u, req, res);
-        return new MeResponse(u.getId().toString(), u.getName(), u.getEmail());
+        return MeResponse.of(u);
     }
 
     @PostMapping("/api/auth/login")
@@ -131,7 +136,7 @@ public class AuthController {
         User u = user.get();
         startSession(u, req, res);
         log.info("Login: userId={} ip={}", u.getId(), ip);
-        return new MeResponse(u.getId().toString(), u.getName(), u.getEmail());
+        return MeResponse.of(u);
     }
 
     @PostMapping("/api/auth/logout")
@@ -144,7 +149,7 @@ public class AuthController {
     public MeResponse me(@AuthenticationPrincipal CurrentUser me) {
         User u = users.findById(me.id())
                 .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "Faça login para continuar."));
-        return new MeResponse(u.getId().toString(), u.getName(), u.getEmail());
+        return MeResponse.of(u);
     }
 
     private void startSession(User u, HttpServletRequest req, HttpServletResponse res) {

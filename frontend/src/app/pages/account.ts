@@ -1,22 +1,36 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { api, ApiError } from '../core/api';
 import * as db from '../core/db';
-import { Friendships } from '../core/models';
+import { squareAvatar } from '../core/format';
+import { Friendships, Me } from '../core/models';
 import { SessionService } from '../core/session.service';
 import { UiService } from '../core/ui.service';
 import { Avatar } from '../shared/avatar';
 import { FriendRequestForm } from '../shared/friend-request-form';
+import { Icon } from '../shared/icon';
 import { ThemeSwitch } from '../shared/theme-switch';
 
 @Component({
   selector: 'app-account',
-  imports: [Avatar, FriendRequestForm, ThemeSwitch],
+  imports: [Avatar, FriendRequestForm, Icon, ThemeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="profile">
-      <app-avatar class="large" [name]="session.me()?.name" />
+      <div class="avatar-edit" [class.busy]="busy()">
+        <app-avatar class="large" [name]="session.me()?.name" [photo]="session.me()?.avatarId" />
+        <button type="button" class="avatar-camera" [disabled]="busy()" (click)="file.click()"
+                [attr.aria-label]="session.me()?.avatarId ? 'Trocar foto de perfil' : 'Adicionar foto de perfil'">
+          <app-icon name="CAMERA" />
+        </button>
+        <input #file type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="pick(file)" />
+      </div>
       <h1 class="title">{{ session.me()?.name }}</h1>
       <p class="muted">{{ session.me()?.email }}</p>
+      @if (busy()) {
+        <p class="muted small" role="status">Enviando foto…</p>
+      } @else if (session.me()?.avatarId) {
+        <button type="button" class="link-button small" (click)="removePhoto()">Remover foto</button>
+      }
       <button type="button" class="button secondary" (click)="session.signOut()">Sair</button>
     </section>
 
@@ -34,7 +48,7 @@ import { ThemeSwitch } from '../shared/theme-switch';
           <ul class="people">
             @for (r of d.receivedRequests; track r.friendshipId) {
               <li>
-                <app-avatar [name]="r.name" /><span class="person">{{ r.name }}</span>
+                <app-avatar [name]="r.name" [photo]="r.avatarId" /><span class="person">{{ r.name }}</span>
                 <span class="actions">
                   <button type="button" class="button small" (click)="act(accept(r.friendshipId), 'Pedido aceito.')">Aceitar</button>
                   <button type="button" class="button small secondary" (click)="act(remove(r.friendshipId), 'Pedido recusado.')">Recusar</button>
@@ -48,7 +62,7 @@ import { ThemeSwitch } from '../shared/theme-switch';
         <ul class="people">
           @for (f of d.friends; track f.friendshipId) {
             <li>
-              <app-avatar [name]="f.name" /><span class="person">{{ f.name }}</span>
+              <app-avatar [name]="f.name" [photo]="f.avatarId" /><span class="person">{{ f.name }}</span>
               <button type="button" class="button small secondary" (click)="unfriend(f.friendshipId, f.name)">Desfazer</button>
             </li>
           }
@@ -65,6 +79,7 @@ export class AccountPage {
   private readonly ui = inject(UiService);
   protected readonly data = signal<Friendships | null>(null);
   protected readonly offline = signal(false);
+  protected readonly busy = signal(false);
 
   constructor() {
     this.load();
@@ -83,6 +98,41 @@ export class AccountPage {
       const cached = await db.cacheGet<Friendships>('friendships');
       this.data.set(cached ?? null);
       this.offline.set(!cached);
+    }
+  }
+
+  protected async pick(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!navigator.onLine) {
+      this.ui.showToast('Sem conexão. Troque a foto quando estiver online.', 'error');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      const form = new FormData();
+      form.append('file', await squareAvatar(file), 'avatar.jpg');
+      await this.session.update(await api.put<Me>('/api/me/avatar', form));
+      this.ui.showToast('Foto de perfil atualizada.', 'ok');
+    } catch (e) {
+      this.ui.showToast(e instanceof ApiError && e.offline ? 'Sem conexão. Tente quando estiver online.' : (e as Error).message, 'error');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async removePhoto(): Promise<void> {
+    if (!(await this.ui.confirm('Remover sua foto de perfil? Seus amigos voltam a ver a inicial do seu nome.', 'Remover foto'))) return;
+    this.busy.set(true);
+    try {
+      await this.session.update(await api.delete<Me>('/api/me/avatar'));
+      this.ui.showToast('Foto de perfil removida.', 'ok');
+    } catch (e) {
+      const err = e as ApiError;
+      this.ui.showToast(err.offline ? 'Sem conexão. Tente quando estiver online.' : err.message, 'error');
+    } finally {
+      this.busy.set(false);
     }
   }
 

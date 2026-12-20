@@ -21,6 +21,7 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 11c | Feed de amigos com a referência BeReal. adaptada à identidade de placas (só frontend; ver `docs/design.md`) | ✅ |
 | 11d | Frontend reescrito em Angular 22 com o visual escuro inspirado no BeReal. (todas as telas; build no Docker) | ✅ |
 | 11e | Logo, versão da build no rodapé, tema claro/escuro e funções de viagem: Perto de mim, Quero ir, guia da cidade, dicas, mapa dos amigos, viagens, recomendações e comentários (RF12–RF20) | ✅ |
+| 11f | Foto de perfil: trocar e remover em Conta, exibida no topo, feed, comentários e amigos (RF21) | ✅ |
 | 12 | Deploy na AWS (EC2 + S3 + SSM + Caddy) | ⏸️ fora desta fase |
 
 ## Decisões tomadas sem consulta
