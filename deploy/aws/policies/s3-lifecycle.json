@@ -1,0 +1,5 @@
+{"Rules":[
+ {"ID":"db-backups-30-days","Status":"Enabled","Filter":{"Prefix":"backups/db/"},"Expiration":{"Days":30}},
+ {"ID":"deploy-bundles-30-days","Status":"Enabled","Filter":{"Prefix":"deploy/"},"Expiration":{"Days":30}},
+ {"ID":"abort-uploads","Status":"Enabled","Filter":{},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":2}}
+]}

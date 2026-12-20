@@ -1,11 +1,10 @@
-# Runs every test on each pull request (and on main after a merge). A PR can only be trusted when both jobs pass:
+# Runs every test on each pull request; deploy.yml also calls it before each deploy of main. A PR can only be trusted when both jobs pass:
 # each one fails below 90% test coverage. Actions are pinned to a commit (docs/SECURITY.md §4); the tag is in the comment.
 name: Testes
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 # Read-only token: the pipeline only reads the code. No secrets are used.
 permissions:
@@ -13,7 +12,7 @@ permissions:
 
 # A new push to the same PR cancels the run that is now outdated.
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

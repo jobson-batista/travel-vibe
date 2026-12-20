@@ -26,7 +26,8 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 11h | Data e hora nos comentários e participantes na viagem (RF24–RF25) | ✅ |
 | 11i | Testes unitários das regras de negócio (backend e frontend) com cobertura mínima de 90% e pipeline de testes nos pull requests | ✅ |
 | 11j | Revisão automática dos PRs pelo Claude depois dos testes, com merge automático quando aprovado | ✅ (falta cadastrar o segredo `ANTHROPIC_API_KEY`) |
-| 12 | Deploy na AWS (EC2 + S3 + SSM + Caddy) | ⏸️ fora desta fase |
+| 12 | Deploy na AWS (EC2 + ECR + S3 + SSM + Caddy) em https://tv.jobson.dev.br, com deploy automático a cada merge na `main` | ✅ (20/12/2026) |
+| 12b | Fotos no S3 em vez do disco da EC2 | ⏸️ |
 
 ## Decisões tomadas sem consulta
 Estão em `docs/duvidas.md`.

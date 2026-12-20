@@ -1,5 +1,5 @@
 {
-  "name": "travel-vibe-frontend",
+  "name": "@jobson/tv",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",

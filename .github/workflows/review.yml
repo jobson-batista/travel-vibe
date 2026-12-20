@@ -6,6 +6,7 @@
 #   change how it is reviewed. PR text and diff are passed through files and env vars, never inside `run:` code.
 # - Only PRs from branches of this repository (people with write access); never forks.
 # - The merge uses --match-head-commit: a push after the tests is never merged unreviewed.
+# - After merging it starts deploy.yml (production).
 # - Needs the ANTHROPIC_API_KEY repository secret. Actions are pinned to a commit; the tag is in the comment.
 name: Revisão automática
 
@@ -27,6 +28,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write # merge
+      actions: write # start the Deploy workflow after the merge
       pull-requests: write # comment and merge
     concurrency:
       group: review-${{ github.event.workflow_run.head_sha }}
@@ -84,4 +86,7 @@ jobs:
         if: steps.review.outputs.merge == 'true'
         env:
           NUMBER: ${{ steps.pr.outputs.number }}
-        run: gh pr merge "$NUMBER" --repo "$REPO" --merge --match-head-commit "$HEAD_SHA"
+        run: |
+          gh pr merge "$NUMBER" --repo "$REPO" --merge --match-head-commit "$HEAD_SHA"
+          # A merge by GITHUB_TOKEN fires no push workflow; workflow_dispatch is the exception GitHub allows.
+          gh workflow run deploy.yml --repo "$REPO" --ref main

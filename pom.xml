@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>br.com.travelvibe</groupId>
+    <groupId>br.dev.jobson</groupId>
     <artifactId>travel-vibe</artifactId>
     <version>0.1.0</version>
     <name>travel-vibe</name>
@@ -133,7 +133,7 @@
                 <version>0.8.14</version>
                 <configuration>
                     <excludes>
-                        <exclude>br/com/travelvibe/TravelVibeApplication.class</exclude>
+                        <exclude>br/dev/jobson/tv/TravelVibeApplication.class</exclude>
                     </excludes>
                 </configuration>
                 <executions>

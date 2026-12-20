@@ -99,6 +99,42 @@ Antes de funcionar, você precisa fazer duas coisas:
 
 Cada revisão custa poucos centavos de dólar, conforme o tamanho do diff. Só PRs de branches deste repositório são revisados, nunca de forks. O revisor sempre usa a versão do script que está na `main`, então um PR não consegue mudar como ele mesmo é revisado.
 
+## Produção (https://tv.jobson.dev.br)
+Roda numa EC2 `t4g.small` (ARM) em us-east-2 com `deploy/prod/docker-compose.yml`: Caddy (HTTPS do Let's Encrypt), o app e o Postgres. Só as portas 80 e 443 ficam abertas. Não há SSH: o acesso é pelo **SSM Session Manager** no console da AWS.
+
+**Deploy automático:** cada merge na `main` roda o workflow **Deploy** (`.github/workflows/deploy.yml`). Ele faz assim:
+1. roda todos os testes;
+2. constrói a imagem ARM e envia ao ECR;
+3. manda a EC2 rodar `deploy.sh` pelo SSM;
+4. confere `https://tv.jobson.dev.br/actuator/health`.
+
+Se o app novo não ficar saudável, o servidor volta à versão anterior e o workflow falha. O merge feito pelo revisor automático também dispara o deploy.
+
+O GitHub entra na AWS por **OIDC**, sem chave guardada. O papel `travel-vibe-github-deploy` só aceita a branch `main` deste repositório e só pode:
+- enviar imagem ao ECR;
+- gravar em `deploy/` no bucket;
+- rodar comando nesta instância.
+
+As variáveis do repositório (Settings → Secrets and variables → Actions → Variables) são `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`, `ECR_REPOSITORY`, `DEPLOY_BUCKET` e `EC2_INSTANCE_ID`.
+
+**Recursos AWS:** criados por `deploy/aws/setup.sh`, que pode ser rodado de novo sem estragar nada (`INSTANCE_ID=i-... ./deploy/aws/setup.sh`, com `aws login` antes). As permissões ficam em `deploy/aws/policies/`. O script cria:
+- o repositório ECR;
+- o bucket S3 privado, que só aceita HTTPS;
+- a senha do banco no SSM Parameter Store, gerada sem passar pela tela;
+- os papéis IAM;
+- a regra de firewall;
+- o IP fixo (Elastic IP).
+
+A preparação da máquina (Docker, Compose, swap, atualizações de segurança e timer de backup) é feita uma vez com `deploy/prod/bootstrap.sh`.
+
+**Backup:** todo dia às 03:30 (horário de Brasília), `backup.sh` envia ao bucket um dump do banco, guardado por 30 dias, e sincroniza as fotos. Para restaurar, abra um terminal pelo Session Manager e rode:
+```bash
+sudo -i; cd /opt/travel-vibe
+aws s3 cp s3://<bucket>/backups/db/<arquivo>.dump - | docker compose exec -T db pg_restore -U travel -d travel --clean --if-exists
+```
+
+**DNS:** no Cloudflare, registro `A tv → 3.131.116.87`, só DNS (nuvem cinza). O IP é o Elastic IP da instância.
+
 ## Variáveis de ambiente
 | Variável | Padrão | Uso |
 |---|---|---|

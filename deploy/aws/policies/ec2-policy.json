@@ -1,0 +1,10 @@
+{"Version":"2012-10-17","Statement":[
+ {"Sid":"EcrLogin","Effect":"Allow","Action":"ecr:GetAuthorizationToken","Resource":"*"},
+ {"Sid":"EcrPull","Effect":"Allow","Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],
+  "Resource":"arn:aws:ecr:{{REGION}}:{{ACCOUNT}}:repository/{{REPO_NAME}}"},
+ {"Sid":"ReadDeployBundle","Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::{{BUCKET}}/deploy/*"},
+ {"Sid":"WriteBackups","Effect":"Allow","Action":"s3:PutObject","Resource":"arn:aws:s3:::{{BUCKET}}/backups/*"},
+ {"Sid":"ListOwnPrefixes","Effect":"Allow","Action":"s3:ListBucket","Resource":"arn:aws:s3:::{{BUCKET}}",
+  "Condition":{"StringLike":{"s3:prefix":["deploy/*","backups/*"]}}},
+ {"Sid":"ReadAppSecrets","Effect":"Allow","Action":"ssm:GetParameter","Resource":"arn:aws:ssm:{{REGION}}:{{ACCOUNT}}:parameter/travel-vibe/*"}
+]}
