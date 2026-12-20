@@ -35,6 +35,9 @@ public class User {
     @Column(name = "avatar_type", length = 20)
     private String avatarType;
 
+    @Column(name = "onboarded_at")
+    private Instant onboardedAt;
+
     protected User() {}
 
     public User(String email, String name, String username, String passwordHash, Instant createdAt) {
@@ -54,6 +57,7 @@ public class User {
     public Instant getCreatedAt() { return createdAt; }
     public UUID getAvatarId() { return avatarId; }
     public String getAvatarType() { return avatarType; }
+    public Instant getOnboardedAt() { return onboardedAt; }
 
     public void updateProfile(String name, String username, String email) {
         this.name = name;
@@ -63,6 +67,13 @@ public class User {
 
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    /** Records the first time the welcome screens were finished or skipped; later calls keep that time. */
+    public void markOnboarded(Instant at) {
+        if (onboardedAt == null) {
+            onboardedAt = at;
+        }
     }
 
     public void changeAvatar(UUID id, String contentType) {

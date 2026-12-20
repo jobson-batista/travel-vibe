@@ -44,6 +44,10 @@ import { ThemeSwitch } from '../shared/theme-switch';
       <app-theme-switch />
     </section>
 
+    <a class="box help-link" routerLink="/help">
+      <app-icon name="HELP" /><span>Ajuda e fale com a gente</span><app-icon name="BACK" class="chevron" />
+    </a>
+
     <app-friend-request-form />
 
     <section class="box">

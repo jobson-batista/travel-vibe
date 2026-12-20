@@ -29,6 +29,7 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 12 | Deploy na AWS (EC2 + ECR + S3 + SSM + Caddy) em https://tv.jobson.dev.br, com deploy automático a cada merge na `main` | ✅ (20/12/2026) |
 | 12b | Fotos no S3 em vez do disco da EC2 | ⏸️ |
 | 13 | Convite de amizade pelo nome de usuário, além do e-mail (RF26) | ✅ (20/12/2026) |
+| 14 | Boas-vindas (onboarding) para contas novas e tela Ajuda com perguntas frequentes, rever a introdução e formulário salvo no banco (RF27–RF28) | ✅ (20/12/2026) |
 
 ## Decisões tomadas sem consulta
 Estão em `docs/duvidas.md`.

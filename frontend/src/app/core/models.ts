@@ -83,6 +83,8 @@ export interface Me {
   username: string;
   email: string;
   avatarId?: string | null;
+  /** false: the welcome screens were never finished or skipped. Missing in data saved by older versions. */
+  onboarded?: boolean;
 }
 
 export interface FriendEntry {

@@ -57,10 +57,11 @@ public class AuthController {
             @Size(max = 254) String email,
             @NotBlank @Size(max = 128) String password) {}
 
-    public record MeResponse(String id, String name, String username, String email, String avatarId) {
+    public record MeResponse(String id, String name, String username, String email, String avatarId,
+                             boolean onboarded) {
         public static MeResponse of(User u) {
             return new MeResponse(u.getId().toString(), u.getName(), u.getUsername(), u.getEmail(),
-                    u.getAvatarId() == null ? null : u.getAvatarId().toString());
+                    u.getAvatarId() == null ? null : u.getAvatarId().toString(), u.getOnboardedAt() != null);
         }
     }
 

@@ -169,5 +169,7 @@ Todas as rotas `/api/**`, exceto csrf, signup e login, exigem sessão. Todo `POS
 | `PUT /api/places/{placeId}/photos/{photoId}` (campo multipart `file`) · `GET/DELETE /api/photos/{photoId}` | Fotos (JPEG/PNG/WebP, até 5 MB e 5 por lugar) |
 | `GET /api/feed?before=&limit=` | Lugares dos amigos |
 | `GET/POST /api/friendships` · `POST /api/friendships/{id}/accept` · `DELETE /api/friendships/{id}` | Amizades |
+| `PUT /api/me/onboarding` | Marca as telas de boas-vindas como vistas (vale para todos os aparelhos) |
+| `POST /api/support-messages` | Mensagem da tela Ajuda (`category`: `QUESTION`, `PROBLEM` ou `SUGGESTION`; `message` de 10 a 2000 caracteres) |
 | `GET /api/geo/search?q=` · `GET /api/geo/reverse?lat=&lon=` | Busca de endereço (Nominatim) |
 | `GET /actuator/health` | Saúde (público) |
