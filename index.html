@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Travel Vibe — o diário privado da sua viagem de carro</title>
+<meta name="description" content="Foto, nota e dica de cada parada. Sem sinal, só para quem você aprova.">
+<style>
+  /* Identidade do app (docs/design.md): preto, branco, sem cor de destaque, foto protagonista. */
+  :root{
+    --bg:#000000; --fg:#ffffff; --surface:#1c1c1e; --surface-2:#2c2c2e;
+    --muted:#8e8e93; --glass:rgba(0,0,0,.55);
+    --font:system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    --radius:16px; color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font:400 1.0625rem/1.5 var(--font);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
+  main{max-width:600px;margin:0 auto;padding:0 1rem 3.5rem}
+  .topo{display:flex;justify-content:center;padding:1.75rem 0 0}
+  .topo svg{height:44px;width:auto}
+  .hero{text-align:center;padding:2.25rem 0 .5rem}
+  .hero h1{font-size:1.75rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .hero p{color:var(--muted);margin:.75rem auto 0;max-width:32ch}
+  .button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.6rem 1.6rem;
+    border-radius:999px;background:var(--fg);color:var(--bg);font-weight:700;font-size:.9375rem;text-decoration:none}
+  .button.wide{width:100%}
+  .micro{color:var(--muted);font-size:.8125rem;margin-top:.75rem;text-align:center}
+  section{padding-top:2.5rem}
+  .post{display:grid;gap:.6rem}
+  .post-author{display:flex;align-items:center;gap:.65rem}
+  .avatar{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;
+    background:var(--surface-2);font-weight:700}
+  .who{display:grid;line-height:1.3}
+  .who small{color:var(--muted)}
+  .foto{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+  .foto .cena{aspect-ratio:4/5;background:linear-gradient(180deg,#3a4a52 0%,#7d8b8f 38%,#c9b18c 62%,#5c5240 100%)}
+  .glass{position:absolute;display:inline-flex;align-items:center;gap:.3rem;padding:.3rem .7rem;border-radius:999px;
+    background:var(--glass);color:#fff;font-size:.8125rem;font-weight:700;backdrop-filter:blur(12px)}
+  .glass.location{left:50%;bottom:.85rem;transform:translateX(-50%);white-space:nowrap}
+  .glass.counter{right:.75rem;top:.75rem}
+  .post-title{font-size:1.0625rem;font-weight:700}
+  .line{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+  .stars{letter-spacing:1px}
+  .rating-word{font-weight:700;font-size:.8125rem}
+  .chip{display:inline-flex;padding:.2rem .6rem;border:1px solid var(--surface-2);border-radius:999px;
+    font-size:.8125rem;font-weight:600}
+  .tips{display:grid;gap:.5rem;padding:.9rem 1rem;border-radius:var(--radius);background:var(--surface)}
+  .tips div{display:grid;grid-template-columns:8.5rem 1fr;gap:.75rem}
+  .tips dt{color:var(--muted);font-weight:600;font-size:.8125rem;padding-top:.1rem}
+  .beneficios{display:grid;gap:1.5rem;text-align:center}
+  .beneficios h3{font-size:1.0625rem;font-weight:700}
+  .beneficios p{color:var(--muted)}
+  .preco{padding:1.5rem 1.25rem;border-radius:var(--radius);background:var(--surface);text-align:center}
+  .preco .valor{font-size:2.25rem;font-weight:800;letter-spacing:-.02em}
+  .preco .valor small{font-size:.9375rem;font-weight:600;color:var(--muted)}
+  .preco p{color:var(--muted);margin:.35rem 0 1.25rem}
+  footer{display:flex;flex-direction:column;align-items:center;gap:.6rem;padding-top:3rem;color:var(--muted);font-size:.8125rem}
+  footer svg{height:16px;width:auto;opacity:.35}
+</style>
+</head>
+<body>
+<main>
+
+  <div class="topo">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 726 120" role="img" aria-label="Travel Vibe"><title>Travel Vibe</title><g transform="translate(6 -5)"><path d="M23 20V110M9 56H40M67 110V56M67 80A24 24 0 0 1 91 56H97M178 83A27 27 0 1 1 124 83A27 27 0 1 1 178 83M178 56V110M205 56L230 110L255 56M282 80H335.83A27 27 0 1 0 328.98 101.09M363 20V110M420 56L445 110L470 56M497 56V110M524 20V110M578 83A27 27 0 1 1 524 83A27 27 0 1 1 578 83M605 80H658.83A27 27 0 1 0 651.98 101.09" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="M508 30A11 11 0 1 1 486 30A11 11 0 1 1 508 30ZM697 119L682.16 92.44A17 17 0 1 1 711.84 92.44ZM702 84.15A5 5 0 1 1 692 84.15A5 5 0 1 1 702 84.15Z" fill="#fff" fill-rule="evenodd"/></g></svg>
+  </div>
+
+  <div class="hero">
+    <h1>A viagem acaba.<br>A memória fica.</h1>
+    <p>Foto, nota e dica de cada parada da sua viagem de carro.</p>
+  </div>
+
+  <section>
+    <article class="post">
+      <div class="post-author">
+        <span class="avatar">J</span>
+        <span class="who"><strong>Você</strong><small>BR-101 · 20 dez</small></span>
+      </div>
+      <div class="foto">
+        <div class="cena"></div>
+        <span class="glass counter">1/3</span>
+        <span class="glass location">⌖ Restaurante da estrada</span>
+      </div>
+      <p class="post-title">Restaurante da estrada</p>
+      <div class="line"><span class="stars">★★★★★</span><span class="rating-word">Excelente</span><span class="chip">Comer e beber</span></div>
+      <dl class="tips">
+        <div><dt>Peça</dt><dd>Peixe na brasa</dd></div>
+        <div><dt>Evite</dt><dd>Chegar depois das 13h no domingo</dd></div>
+      </dl>
+    </article>
+  </section>
+
+  <section class="beneficios">
+    <div><h3>Sem sinal, sem problema</h3><p>Registra offline, sincroniza depois.</p></div>
+    <div><h3>Só quem você aprova vê</h3><p>Sem feed público, sem seguidor.</p></div>
+    <div><h3>A viagem inteira, num lugar só</h3><p>Você e seu grupo registram juntos.</p></div>
+  </section>
+
+  <section>
+    <div class="preco">
+      <div class="valor">R$ 89<small>/ano</small></div>
+      <p>Turma fundadora, no Pix.<br>Se não lançar, devolvemos tudo.</p>
+      <a class="button wide" href="https://wa.me/5583991693372?text=Quero%20ser%20fundador%20do%20Travel%20Vibe%20por%20R%24%2089%2Fano">Quero ser fundador</a>
+    </div>
+    <p class="micro">Funciona no navegador, sem loja de aplicativos.</p>
+  </section>
+
+  <footer>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 726 120" role="img" aria-label="Travel Vibe"><g transform="translate(6 -5)"><path d="M23 20V110M9 56H40M67 110V56M67 80A24 24 0 0 1 91 56H97M178 83A27 27 0 1 1 124 83A27 27 0 1 1 178 83M178 56V110M205 56L230 110L255 56M282 80H335.83A27 27 0 1 0 328.98 101.09M363 20V110M420 56L445 110L470 56M497 56V110M524 20V110M578 83A27 27 0 1 1 524 83A27 27 0 1 1 578 83M605 80H658.83A27 27 0 1 0 651.98 101.09" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="M508 30A11 11 0 1 1 486 30A11 11 0 1 1 508 30ZM697 119L682.16 92.44A17 17 0 1 1 711.84 92.44ZM702 84.15A5 5 0 1 1 692 84.15A5 5 0 1 1 702 84.15Z" fill="#fff" fill-rule="evenodd"/></g></svg>
+  </footer>
+
+</main>
+</body>
+</html>
