@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRender
 import { Router, RouterLink } from '@angular/router';
 import { api } from '../core/api';
 import * as db from '../core/db';
-import { formatDate } from '../core/format';
+import { formatDate, formatMoment, fullDateTime } from '../core/format';
 import { L, createMap } from '../core/map';
 import { Place } from '../core/models';
 import { SyncService } from '../core/sync.service';
@@ -49,6 +49,14 @@ async function findPlace(id: string): Promise<Place | null> {
       <h1 class="title">{{ p.name }}</h1>
       <div class="line"><app-rating [value]="p.rating" /><app-type-chip [type]="p.type" /></div>
       <p class="muted">Visitado em {{ date(p.visitedOn) }}</p>
+      @if (p.createdAt) {
+        <p class="muted small stamps">
+          <span>Registrado <time [attr.datetime]="p.createdAt" [title]="full(p.createdAt)">{{ at(p.createdAt) }}</time></span>
+          @if (edited(p)) {
+            <span>Atualizado <time [attr.datetime]="p.updatedAt" [title]="full(p.updatedAt)">{{ at(p.updatedAt) }}</time></span>
+          }
+        </p>
+      }
       @if (p.tripId && p.tripName) {
         <p class="muted">Parte da viagem <a [routerLink]="['/trip', p.tripId]">{{ p.tripName }}</a></p>
       }
@@ -121,6 +129,11 @@ export class PlaceDetailPage {
   }
 
   protected date = formatDate;
+  protected at = formatMoment;
+  protected full = fullDateTime;
+  /** Changed after it was registered (a minute of margin: the first save also sets the edit time). */
+  protected edited = (p: Place) =>
+    !!p.createdAt && !!p.updatedAt && Date.parse(p.updatedAt) - Date.parse(p.createdAt) > 60_000;
   protected address = (p: Place) => [p.address, p.city].filter(Boolean).join(', ') || 'Sem endereço registrado';
   protected directions = googleMapsUrl;
   protected waze = wazeUrl;

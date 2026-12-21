@@ -519,3 +519,6 @@ app-place-detail > .muted.small { margin-top: 0.5rem; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* When a place was registered and last changed, one per line, under the visit date. */
+.stamps { display: grid; gap: 0.15rem; }

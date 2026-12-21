@@ -15,12 +15,23 @@ source ./settings.env   # TRAVEL_REGION, TRAVEL_REPOSITORY (written by bootstrap
 umask 077
 previous=$(cat current-tag 2>/dev/null || true)
 
-# .env holds the image being run and the database password (from SSM Parameter Store); every compose command reads it.
+# .env holds the image being run and the secrets (from SSM Parameter Store); every compose command reads it.
+param() {
+  aws ssm get-parameter --region "$TRAVEL_REGION" --name "$1" --with-decryption --query Parameter.Value --output text
+}
+
+# Optional parameter: empty when it does not exist yet (notifications stay off until it is created).
+optional_param() {
+  param "$1" 2>/dev/null || true
+}
+
 write_env() {
-  local password
-  password=$(aws ssm get-parameter --region "$TRAVEL_REGION" --name /travel-vibe/db-password \
-    --with-decryption --query Parameter.Value --output text)
-  printf 'TRAVEL_IMAGE=%s:%s\nTRAVEL_DB_PASSWORD=%s\n' "$TRAVEL_REPOSITORY" "$1" "$password" > .env
+  local password push_public push_private
+  password=$(param /travel-vibe/db-password)
+  push_public=$(optional_param /travel-vibe/push-public-key)
+  push_private=$(optional_param /travel-vibe/push-private-key)
+  printf 'TRAVEL_IMAGE=%s:%s\nTRAVEL_DB_PASSWORD=%s\nTRAVEL_PUSH_PUBLIC_KEY=%s\nTRAVEL_PUSH_PRIVATE_KEY=%s\n' \
+    "$TRAVEL_REPOSITORY" "$1" "$password" "$push_public" "$push_private" > .env
 }
 
 up() {

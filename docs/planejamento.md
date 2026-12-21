@@ -32,6 +32,7 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 14 | Boas-vindas (onboarding) para contas novas e tela Ajuda com perguntas frequentes, rever a introdução e formulário salvo no banco (RF27–RF28) | ✅ (20/12/2026) |
 | 15 | Correção do campo de data no iPhone e campo "Outras observações" nas dicas (RF15) | ✅ (21/12/2026) |
 | 16 | Número de novidades no ícone Amigos: pedidos de amizade e lugares novos dos amigos (RF29) | ✅ (21/12/2026) |
+| 17 | Horário do registro e da atualização do lugar (RF30) e notificações push de lugares novos e comentários (RF31) | ✅ local (21/12/2026); produção precisa das chaves no SSM |
 
 ## Decisões tomadas sem consulta
 Estão em `docs/duvidas.md`.

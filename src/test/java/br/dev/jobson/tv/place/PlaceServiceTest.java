@@ -15,6 +15,7 @@ import br.dev.jobson.tv.friendship.FriendshipService;
 import br.dev.jobson.tv.photo.Photo;
 import br.dev.jobson.tv.photo.PhotoRepository;
 import br.dev.jobson.tv.photo.PhotoStorage;
+import br.dev.jobson.tv.push.PushNotifier;
 import br.dev.jobson.tv.trip.Trip;
 import br.dev.jobson.tv.trip.TripMemberStore;
 import br.dev.jobson.tv.trip.TripRepository;
@@ -46,8 +47,9 @@ class PlaceServiceTest {
     private final TripRepository trips = mock(TripRepository.class);
     private final TripMemberStore tripMembers = mock(TripMemberStore.class);
     private final PlaceSocialStore social = mock(PlaceSocialStore.class);
+    private final PushNotifier push = mock(PushNotifier.class);
     private final PlaceService service = new PlaceService(places, photos, users, friendships, storage, trips,
-            tripMembers, social, Clock.fixed(NOW, ZoneOffset.UTC));
+            tripMembers, social, push, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final User ana = new User("ana@x.com", "Ana", "ana", "h", NOW);
     private final User beto = new User("beto@x.com", "Beto", "beto", "h", NOW);
@@ -83,7 +85,10 @@ class PlaceServiceTest {
     @Test
     void createsAPlaceCleaningTheText() {
         UUID id = UUID.randomUUID();
+        when(friendships.friendIds(ana.getId())).thenReturn(List.of(beto.getId()));
         var r = service.save(ana.getId(), id, request(NOW.minusSeconds(10), null));
+        verify(push).notify(List.of(beto.getId()), new PushNotifier.Message("Ana registrou um lugar",
+                "Cantina em Gramado", "/place/" + id, "place-" + id));
         assertThat(r.created()).isTrue();
         assertThat(r.place()).satisfies(p -> {
             assertThat(p.name()).isEqualTo("Cantina");
@@ -97,6 +102,18 @@ class PlaceServiceTest {
             assertThat(p.authorName()).isEqualTo("Ana");
         });
         verify(places).saveAndFlush(any());
+    }
+
+    @Test
+    void editsOwnCommentsAndPlacesWithoutFriendsNotifyNobody() {
+        service.save(ana.getId(), UUID.randomUUID(), request(NOW.minusSeconds(10), null)); // no friends yet
+        Place p = stored(ana, NOW.minusSeconds(60));
+        when(friendships.friendIds(ana.getId())).thenReturn(List.of(beto.getId()));
+        service.save(ana.getId(), p.getId(), request(NOW.minusSeconds(10), null)); // an edit
+        var row = new PlaceSocialStore.CommentRow(UUID.randomUUID(), p.getId(), ana.getId(), "Ana", null, "Eu", NOW);
+        when(social.addComment(p.getId(), ana.getId(), "Ana", null, "Eu", NOW)).thenReturn(row);
+        service.addComment(ana.getId(), p.getId(), "Eu"); // on my own place
+        verify(push, never()).notify(any(), any());
     }
 
     @Test
@@ -245,6 +262,8 @@ class PlaceServiceTest {
         var row = new PlaceSocialStore.CommentRow(UUID.randomUUID(), p.getId(), ana.getId(), "Ana", null, "Ótimo", NOW);
         when(social.addComment(p.getId(), ana.getId(), "Ana", null, "Ótimo", NOW)).thenReturn(row);
         var c = service.addComment(ana.getId(), p.getId(), "  Ótimo ");
+        verify(push).notify(List.of(beto.getId()), new PushNotifier.Message("Ana comentou em Antigo", "Ótimo",
+                "/place/" + p.getId(), "comment-" + p.getId()));
         assertThat(c.mine()).isTrue();
         assertThat(c.canDelete()).isTrue();
         assertThat(c.authorAvatar()).isNull();

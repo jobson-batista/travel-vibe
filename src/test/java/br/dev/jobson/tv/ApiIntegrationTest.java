@@ -2,14 +2,24 @@ package br.dev.jobson.tv;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import br.dev.jobson.tv.geo.GeoResult;
 import br.dev.jobson.tv.geo.Geocoder;
+import br.dev.jobson.tv.push.PushTestKeys;
+import br.dev.jobson.tv.push.PushTransport;
 import br.dev.jobson.tv.support.SupportCategory;
 import br.dev.jobson.tv.support.SupportMessageRepository;
 import br.dev.jobson.tv.user.User;
 import br.dev.jobson.tv.user.UserRepository;
+import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -21,6 +31,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
@@ -55,6 +67,17 @@ class ApiIntegrationTest {
 
     @MockitoBean
     Geocoder geocoder;
+
+    @MockitoBean
+    PushTransport pushTransport;
+
+    static final PushTestKeys.Vapid VAPID = PushTestKeys.vapid();
+
+    @DynamicPropertySource
+    static void pushKeys(DynamicPropertyRegistry registry) {
+        registry.add("travel.push.public-key", VAPID::publicKey);
+        registry.add("travel.push.private-key", VAPID::privateKey);
+    }
 
     /** Creates the user straight in the database and returns a client that is already logged in. */
     TestClient loggedIn(String name) {
@@ -499,6 +522,65 @@ class ApiIntegrationTest {
 
         assertThat(ana.put("/api/feed/seen", Map.of()).status()).isEqualTo(400);
         assertThat(new TestClient(port).get("/api/friends/news").status()).isEqualTo(401);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void friendsGetNotifiedOfNewPlacesAndCommentsOnTheirPlaces() throws Exception {
+        when(pushTransport.send(any(), any(), any())).thenReturn(201);
+        var ana = loggedIn("Xenia");
+        var beto = loggedIn("Yuri");
+        befriend(ana, beto);
+        assertThat(beto.get("/api/push/key").json().get("publicKey").asString()).isEqualTo(VAPID.publicKey());
+
+        var betoPhone = PushTestKeys.browser();
+        String betoEndpoint = "https://web.push.apple.com/" + UUID.randomUUID();
+        assertThat(beto.put("/api/push/subscription", subscription(betoEndpoint, betoPhone)).status()).isEqualTo(204);
+        // Not a known push service, broken keys or missing fields: refused (protection against SSRF).
+        assertThat(beto.put("/api/push/subscription", subscription("https://localhost:8080/x", betoPhone)).status())
+                .isEqualTo(400);
+        assertThat(beto.put("/api/push/subscription", subscription("http://web.push.apple.com/x", betoPhone)).status())
+                .isEqualTo(400);
+        assertThat(beto.put("/api/push/subscription", Map.of("endpoint", betoEndpoint,
+                "keys", Map.of("p256dh", "AAAA", "auth", betoPhone.authB64()))).status()).isEqualTo(400);
+        assertThat(beto.put("/api/push/subscription", Map.of("endpoint", betoEndpoint)).status()).isEqualTo(400);
+
+        String placeId = newPlace(ana, "Cantina da Serra");
+        var body = org.mockito.ArgumentCaptor.forClass(byte[].class);
+        verify(pushTransport, timeout(5000)).send(eq(URI.create(betoEndpoint)), any(), body.capture());
+        var message = TestClient.JSON.readTree(betoPhone.decrypt(body.getValue()));
+        assertThat(message.get("title").asString()).isEqualTo("Xenia registrou um lugar");
+        assertThat(message.get("body").asString()).isEqualTo("Cantina da Serra em Recife");
+        assertThat(message.get("url").asString()).isEqualTo("/place/" + placeId);
+
+        var anaPhone = PushTestKeys.browser();
+        String anaEndpoint = "https://fcm.googleapis.com/fcm/send/" + UUID.randomUUID();
+        assertThat(ana.put("/api/push/subscription", subscription(anaEndpoint, anaPhone)).status()).isEqualTo(204);
+        assertThat(beto.post("/api/places/" + placeId + "/comments", Map.of("text", "Que lugar lindo!")).status())
+                .isEqualTo(201);
+        verify(pushTransport, timeout(5000)).send(eq(URI.create(anaEndpoint)), any(), body.capture());
+        message = TestClient.JSON.readTree(anaPhone.decrypt(body.getValue()));
+        assertThat(message.get("title").asString()).isEqualTo("Yuri comentou em Cantina da Serra");
+        assertThat(message.get("body").asString()).isEqualTo("Que lugar lindo!");
+
+        // The owner's own comment and an edit notify nobody; after turning it off, the device gets nothing.
+        ana.post("/api/places/" + placeId + "/comments", Map.of("text", "Obrigada"));
+        assertThat(ana.put("/api/places/" + placeId, place("Cantina editada", Instant.now())).status()).isEqualTo(200);
+        assertThat(beto.post("/api/push/unsubscribe", Map.of("endpoint", betoEndpoint)).status()).isEqualTo(204);
+        newPlace(ana, "Outro lugar");
+        verify(pushTransport, after(500).times(1)).send(eq(URI.create(betoEndpoint)), any(), any());
+        verify(pushTransport, times(1)).send(eq(URI.create(anaEndpoint)), any(), any());
+
+        // The same device signed in with another account now notifies that account only.
+        assertThat(beto.put("/api/push/subscription", subscription(anaEndpoint, anaPhone)).status()).isEqualTo(204);
+        newPlace(ana, "Mais um");
+        verify(pushTransport, timeout(5000).times(2)).send(eq(URI.create(anaEndpoint)), any(), any());
+
+        assertThat(new TestClient(port).get("/api/push/key").status()).isEqualTo(401);
+    }
+
+    private static Map<String, Object> subscription(String endpoint, PushTestKeys.Browser phone) {
+        return Map.of("endpoint", endpoint, "keys", Map.of("p256dh", phone.p256dh(), "auth", phone.authB64()));
     }
 
     private void assertNews(TestClient who, int requests, int places) {

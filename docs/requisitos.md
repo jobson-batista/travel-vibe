@@ -40,6 +40,8 @@ O usuário viaja de carro várias vezes por mês e quer registrar os lugares que
 | RF27 | **Boas-vindas** (20/12/2026): uma conta nova vê, uma vez, quatro telas curtas (registrar, offline, amigos e viagens, explorar), com "Pular" sempre à mão. Terminar ou pular vale para todos os aparelhos. |
 | RF28 | **Ajuda** (20/12/2026): tela com perguntas frequentes (funcionam offline), botão para rever as boas-vindas e formulário "Fale com a gente" (dúvida, problema ou sugestão), guardado no banco. Sem internet, o rascunho fica no aparelho. |
 | RF29 | **Número no ícone Amigos** (21/12/2026): soma os pedidos de amizade recebidos e ainda não respondidos com os lugares novos publicados pelos amigos desde a última vez que o usuário abriu a aba. |
+| RF30 | **Horário do registro e da atualização** (21/12/2026): a tela do lugar mostra quando ele foi registrado e, se foi editado depois, quando foi atualizado (data e hora). |
+| RF31 | **Notificações** (21/12/2026): quem ativar em Conta recebe uma notificação do sistema (Android, iPhone com o app na Tela de Início, computador) quando um amigo registra um lugar novo ou comenta num lugar seu. Vale por aparelho e pode ser desligado a qualquer hora. |
 
 ## Pontos em aberto
 - Tecnologias (frontend, backend, banco, armazenamento das fotos) e onde hospedar.

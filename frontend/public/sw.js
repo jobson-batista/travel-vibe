@@ -1,7 +1,7 @@
 // Service worker: keeps the app available offline, plus the photos already seen.
 // Data (places and queue) lives in IndexedDB, managed by the app.
 // The Angular build gives files hashed names, so the install step reads index.html to find them.
-const VERSION = 'v16';
+const VERSION = 'v17';
 const APP_CACHE = `app-${VERSION}`;
 const PHOTO_CACHE = 'photos-v1';
 const STATIC_FILES = [
@@ -74,4 +74,38 @@ self.addEventListener('fetch', (ev) => {
     }).catch(() => cached);
     return cached || fromNetwork;
   }));
+});
+
+// Notifications (Web Push). The server sends { title, body, url, tag }; url is a route inside the app.
+const ROUTE = /^\/[A-Za-z0-9/_-]{0,200}$/;
+
+self.addEventListener('push', (ev) => {
+  let data = {};
+  try {
+    data = ev.data ? ev.data.json() : {};
+  } catch { /* not JSON: show the generic notification */ }
+  const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const url = ROUTE.test(data.url) ? data.url : '/';
+  // iPhone and Chrome require every push to show a notification.
+  ev.waitUntil(self.registration.showNotification(text(data.title, 120) || 'Travel Vibe', {
+    body: text(data.body, 300),
+    icon: '/icons/icon-192.png',
+    tag: text(data.tag, 100) || undefined,
+    data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (ev) => {
+  ev.notification.close();
+  const url = ROUTE.test(ev.notification.data?.url) ? ev.notification.data.url : '/';
+  ev.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = windows.find((c) => new URL(c.url).origin === self.location.origin);
+    if (open) {
+      await open.focus();
+      open.postMessage({ type: 'open', url });
+      return;
+    }
+    await self.clients.openWindow(`/#${url}`);
+  })());
 });

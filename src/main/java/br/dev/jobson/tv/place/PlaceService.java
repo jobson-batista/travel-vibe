@@ -6,6 +6,7 @@ import br.dev.jobson.tv.friendship.FriendshipService;
 import br.dev.jobson.tv.photo.Photo;
 import br.dev.jobson.tv.photo.PhotoRepository;
 import br.dev.jobson.tv.photo.PhotoStorage;
+import br.dev.jobson.tv.push.PushNotifier;
 import br.dev.jobson.tv.trip.Trip;
 import br.dev.jobson.tv.trip.TripMemberStore;
 import br.dev.jobson.tv.trip.TripRepository;
@@ -51,11 +52,12 @@ public class PlaceService {
     private final TripRepository trips;
     private final TripMemberStore tripMembers;
     private final PlaceSocialStore social;
+    private final PushNotifier push;
     private final Clock clock;
 
     public PlaceService(PlaceRepository places, PhotoRepository photos, UserRepository users,
                         FriendshipService friendships, PhotoStorage storage, TripRepository trips, TripMemberStore tripMembers,
-                        PlaceSocialStore social, Clock clock) {
+                        PlaceSocialStore social, PushNotifier push, Clock clock) {
         this.places = places;
         this.photos = photos;
         this.users = users;
@@ -64,6 +66,7 @@ public class PlaceService {
         this.trips = trips;
         this.tripMembers = tripMembers;
         this.social = social;
+        this.push = push;
         this.clock = clock;
     }
 
@@ -126,7 +129,11 @@ public class PlaceService {
         p.updateExtras(blankToNull(r.tipOrder()), blankToNull(r.tipAvoid()), r.priceLevel(),
                 blankToNull(r.bestTime()), blankToNull(r.otherNotes()), tripId);
         places.saveAndFlush(p);
-        return new SaveResult(toResponses(List.of(p), me).getFirst(), created);
+        PlaceResponse response = toResponses(List.of(p), me).getFirst();
+        if (created) {
+            notifyNewPlace(me, response);
+        }
+        return new SaveResult(response, created);
     }
 
     /** Deletes the place and its photos. Idempotent: does nothing if it no longer exists. */
@@ -206,8 +213,26 @@ public class PlaceService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Escreva o comentário.");
         }
         User author = users.findById(me).orElseThrow(NotFoundException::new);
-        return comment(social.addComment(placeId, me, author.getName(), author.getAvatarId(), clean, clock.instant()),
-                me, p.getUserId());
+        CommentResponse saved = comment(social.addComment(placeId, me, author.getName(), author.getAvatarId(), clean,
+                clock.instant()), me, p.getUserId());
+        if (!p.getUserId().equals(me)) {
+            push.notify(List.of(p.getUserId()), new PushNotifier.Message(
+                    author.getName() + " comentou em " + PushNotifier.shorten(p.getName(), 60),
+                    PushNotifier.shorten(clean, 140), "/place/" + placeId, "comment-" + placeId));
+        }
+        return saved;
+    }
+
+    /** Tells the author's friends about a place registered just now (not about edits). */
+    private void notifyNewPlace(UUID me, PlaceResponse place) {
+        List<UUID> friends = friendships.friendIds(me);
+        if (friends.isEmpty()) {
+            return;
+        }
+        String where = place.city() == null ? "" : " em " + place.city();
+        push.notify(friends, new PushNotifier.Message(
+                place.authorName() + " registrou um lugar",
+                PushNotifier.shorten(place.name() + where, 140), "/place/" + place.id(), "place-" + place.id()));
     }
 
     /** The author or the place owner may delete. Idempotent; someone else gets 404. */
