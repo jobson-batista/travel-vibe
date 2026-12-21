@@ -151,6 +151,8 @@ aws s3 cp s3://<bucket>/backups/db/<arquivo>.dump - | docker compose exec -T db 
 | `TRAVEL_FORWARD_HEADERS` | `none` | `native` atrás do Caddy (confia em `X-Forwarded-*`) |
 | `TRAVEL_NOMINATIM_URL` | `https://nominatim.openstreetmap.org` | Serviço de busca de endereço (só `https://`) |
 | `TRAVEL_NOMINATIM_USER_AGENT` | `travel-vibe-app/0.1` | Identificação exigida pela política do Nominatim |
+| `TRAVEL_PUSH_PUBLIC_KEY` · `TRAVEL_PUSH_PRIVATE_KEY` | vazias (notificações desligadas) | Par de chaves VAPID das notificações; gere com `deploy/scripts/push-keys.sh`. A privada é segredo |
+| `TRAVEL_PUSH_SUBJECT` | `https://tv.jobson.dev.br` | Contato exigido pelos serviços de push (`mailto:` ou `https://`) |
 
 Valores inválidos impedem o app de subir, com mensagem clara.
 
@@ -168,6 +170,7 @@ Todas as rotas `/api/**`, exceto csrf, signup e login, exigem sessão. Todo `POS
 | `GET /api/places` · `GET/PUT/DELETE /api/places/{id}` | Meus lugares (PUT idempotente com UUID gerado no celular) |
 | `PUT /api/places/{placeId}/photos/{photoId}` (campo multipart `file`) · `GET/DELETE /api/photos/{photoId}` | Fotos (JPEG/PNG/WebP, até 5 MB e 5 por lugar) |
 | `GET /api/feed?before=&limit=` | Lugares dos amigos |
+| `GET /api/push/key` · `PUT /api/push/subscription` · `POST /api/push/unsubscribe` | Notificações: chave pública do servidor · liga este aparelho (só serviços de push conhecidos) · desliga |
 | `GET /api/friends/news` · `PUT /api/feed/seen` | Número no ícone Amigos (`requests` e `places`) · marca o feed como visto até `until` |
 | `GET/POST /api/friendships` · `POST /api/friendships/{id}/accept` · `DELETE /api/friendships/{id}` | Amizades |
 | `PUT /api/me/onboarding` | Marca as telas de boas-vindas como vistas (vale para todos os aparelhos) |

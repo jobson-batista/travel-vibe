@@ -28,6 +28,12 @@ export function formatDateTime(iso: string, now = new Date()): string {
   return d.getFullYear() === now.getFullYear() ? `${date} às ${time}` : `${date} ${d.getFullYear()} às ${time}`;
 }
 
+/** A moment after a verb: "hoje às 14:35", "ontem às 9:05", "em 12 jan às 18:20". */
+export function formatMoment(iso: string, now = new Date()): string {
+  const text = formatDateTime(iso, now);
+  return !text || /^(hoje|ontem) /.test(text) ? text : `em ${text}`;
+}
+
 /** Full date and time, for the tooltip: "20/12/2026 14:35". */
 export const fullDateTime = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatDate, formatDateTime, fullDateTime, initial, localToday, plural, shrinkPhoto, squareAvatar } from './format';
+import { formatDate, formatDateTime, formatMoment, fullDateTime, initial, localToday, plural, shrinkPhoto, squareAvatar } from './format';
 
 describe('format', () => {
   afterEach(() => {
@@ -45,6 +45,13 @@ describe('format', () => {
     it('shows the day, and the year only when it differs', () => {
       expect(formatDateTime(at(2026, 0, 12, 18, 20), now)).toBe('12 jan às 18:20');
       expect(formatDateTime(at(2025, 11, 31, 23, 59), now)).toBe('31 dez 2025 às 23:59');
+    });
+
+    it('reads after a verb', () => {
+      expect(formatMoment(at(2026, 11, 20, 14, 5), now)).toBe('hoje às 14:05');
+      expect(formatMoment(at(2026, 11, 19, 9, 30), now)).toBe('ontem às 9:30');
+      expect(formatMoment(at(2026, 0, 12, 18, 20), now)).toBe('em 12 jan às 18:20');
+      expect(formatMoment('x', now)).toBe('');
     });
 
     it('returns empty text for an invalid date', () => {

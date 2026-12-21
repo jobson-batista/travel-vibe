@@ -76,3 +76,10 @@ travel:
   login-lockout: ${TRAVEL_LOGIN_LOCKOUT:15m}
   nominatim-url: ${TRAVEL_NOMINATIM_URL:https://nominatim.openstreetmap.org}
   nominatim-user-agent: ${TRAVEL_NOMINATIM_USER_AGENT:travel-vibe-app/0.1}
+  # Web Push (notifications). Without the two VAPID keys the app runs with notifications turned off.
+  push:
+    public-key: ${TRAVEL_PUSH_PUBLIC_KEY:}
+    private-key: ${TRAVEL_PUSH_PRIVATE_KEY:}
+    subject: ${TRAVEL_PUSH_SUBJECT:https://tv.jobson.dev.br}
+    # Only these push services (and their subdomains) receive requests from the server.
+    allowed-hosts: fcm.googleapis.com, push.apple.com, updates.push.services.mozilla.com, notify.windows.com

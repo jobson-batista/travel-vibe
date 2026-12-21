@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { buildVersion } from './core/build-info';
 import { NewsService } from './core/news.service';
+import { PushService } from './core/push.service';
 import { SessionService } from './core/session.service';
 import { SyncService } from './core/sync.service';
 import { UiService } from './core/ui.service';
@@ -49,6 +50,7 @@ export class App {
       this.main().nativeElement.focus({ preventScroll: true });
     });
     if ('serviceWorker' in navigator) this.watchForUpdates();
+    inject(PushService); // keeps this device's notifications linked to the account in use
   }
 
   /**
@@ -67,6 +69,11 @@ export class App {
         if (document.visibilityState === 'visible') reg.update().catch(() => undefined);
       }))
       .catch((e) => console.warn('Service worker not registered', e));
+    // A tapped notification asks the open app to show its place.
+    sw.addEventListener('message', (ev) => {
+      const url = ev.data?.type === 'open' ? ev.data.url : null;
+      if (typeof url === 'string' && /^\/[A-Za-z0-9/_-]{0,200}$/.test(url)) router.navigateByUrl(url);
+    });
     sw.addEventListener('controllerchange', () => {
       if (!hadController || updateReady) return; // first install: the page already runs the newest code
       updateReady = true;

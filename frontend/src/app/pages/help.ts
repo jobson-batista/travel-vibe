@@ -52,6 +52,11 @@ const FAQ: Faq[] = [
     answer: 'No iPhone, abra no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". '
       + 'No Android, abra no Chrome, toque no menu e depois em "Instalar app".',
   },
+  {
+    question: 'Como recebo avisos dos meus amigos?',
+    answer: 'Na aba Conta, ligue "Avisos neste aparelho" e permita as notificações. Você recebe um aviso quando um amigo '
+      + 'registra um lugar ou comenta num lugar seu. No iPhone, isso só funciona com o app na Tela de Início.',
+  },
 ];
 
 const CATEGORIES: { value: SupportCategory; label: string }[] = [

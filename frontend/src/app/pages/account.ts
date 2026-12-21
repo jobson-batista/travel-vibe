@@ -10,11 +10,12 @@ import { UiService } from '../core/ui.service';
 import { Avatar } from '../shared/avatar';
 import { FriendRequestForm } from '../shared/friend-request-form';
 import { Icon } from '../shared/icon';
+import { NotificationSettings } from '../shared/notification-settings';
 import { ThemeSwitch } from '../shared/theme-switch';
 
 @Component({
   selector: 'app-account',
-  imports: [RouterLink, Avatar, FriendRequestForm, Icon, ThemeSwitch],
+  imports: [RouterLink, Avatar, FriendRequestForm, Icon, NotificationSettings, ThemeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="profile">
@@ -44,6 +45,8 @@ import { ThemeSwitch } from '../shared/theme-switch';
       <h2>Aparência</h2>
       <app-theme-switch />
     </section>
+
+    <app-notification-settings />
 
     <a class="box help-link" routerLink="/help">
       <app-icon name="HELP" /><span>Ajuda e fale com a gente</span><app-icon name="BACK" class="chevron" />

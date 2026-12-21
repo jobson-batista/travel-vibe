@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { api, ApiError, forgetToken } from './api';
 import * as db from './db';
 import { Me } from './models';
+import { forgetPushSubscription } from './push';
 import { SyncService } from './sync.service';
 import { UiService } from './ui.service';
 
@@ -81,6 +82,7 @@ export class SessionService {
       ? `Há ${pending} alteração(ões) ainda não enviada(s). Sair vai apagá-las deste aparelho. Sair mesmo assim?`
       : 'Sair da sua conta neste aparelho?';
     if (!(await this.ui.confirm(text, 'Sair'))) return;
+    await forgetPushSubscription();
     try {
       await api.post('/api/auth/logout');
     } catch { /* offline: the session expires on its own on the server */ }
