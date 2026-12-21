@@ -1,5 +1,7 @@
 package br.dev.jobson.tv.place;
 
+import br.dev.jobson.tv.achievement.AchievementService;
+import br.dev.jobson.tv.challenge.ChallengeService;
 import br.dev.jobson.tv.common.BusinessException;
 import br.dev.jobson.tv.common.NotFoundException;
 import br.dev.jobson.tv.friendship.FriendshipService;
@@ -53,11 +55,14 @@ public class PlaceService {
     private final TripMemberStore tripMembers;
     private final PlaceSocialStore social;
     private final PushNotifier push;
+    private final AchievementService achievements;
+    private final ChallengeService challenges;
     private final Clock clock;
 
     public PlaceService(PlaceRepository places, PhotoRepository photos, UserRepository users,
                         FriendshipService friendships, PhotoStorage storage, TripRepository trips, TripMemberStore tripMembers,
-                        PlaceSocialStore social, PushNotifier push, Clock clock) {
+                        PlaceSocialStore social, PushNotifier push, AchievementService achievements, ChallengeService challenges,
+                        Clock clock) {
         this.places = places;
         this.photos = photos;
         this.users = users;
@@ -67,6 +72,8 @@ public class PlaceService {
         this.tripMembers = tripMembers;
         this.social = social;
         this.push = push;
+        this.achievements = achievements;
+        this.challenges = challenges;
         this.clock = clock;
     }
 
@@ -133,6 +140,8 @@ public class PlaceService {
         if (created) {
             notifyNewPlace(me, response);
         }
+        achievements.evaluate(me); // a new place, city, type or tip may unlock an achievement
+        challenges.evaluateFor(me); // and may complete a group goal
         return new SaveResult(response, created);
     }
 

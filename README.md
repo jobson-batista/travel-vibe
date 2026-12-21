@@ -170,6 +170,10 @@ Todas as rotas `/api/**`, exceto csrf, signup e login, exigem sessão. Todo `POS
 | `GET /api/places` · `GET/PUT/DELETE /api/places/{id}` | Meus lugares (PUT idempotente com UUID gerado no celular) |
 | `PUT /api/places/{placeId}/photos/{photoId}` (campo multipart `file`) · `GET/DELETE /api/photos/{photoId}` | Fotos (JPEG/PNG/WebP, até 5 MB e 5 por lugar) |
 | `GET /api/feed?before=&limit=` | Lugares dos amigos |
+| `GET /api/challenges` · `POST /api/challenges` · `GET /api/challenges/{id}` · `POST /api/challenges/{id}/join` · `.../decline` · `.../leave` | Desafios do grupo: lista, cria (chama amigos ou pessoas das suas viagens), abre (só membros), entra, recusa, sai |
+| `GET /api/places/{id}/thanks` · `POST /api/places/{id}/thanks` · `GET /api/me/thanks` · `PUT /api/me/thanks/seen` | "Valeu a dica": pode agradecer?, agradece (só amigo que usou a dica), agradecimentos recebidos (só a própria pessoa), marca como vistos |
+| `GET /api/me/recap?year=2026` | Retrospectiva do próprio usuário no ano (sem o ano: o atual, ou o anterior em janeiro) |
+| `GET /api/me/progress` · `PUT /api/me/achievements/seen` | Conquistas do próprio usuário: coleção (lugares, cidades, tipos, viagens, fotos), conquistas e quanto falta · marca as novas como vistas |
 | `GET /api/push/key` · `PUT /api/push/subscription` · `POST /api/push/unsubscribe` | Notificações: chave pública do servidor · liga este aparelho (só serviços de push conhecidos) · desliga |
 | `GET /api/friends/news` · `PUT /api/feed/seen` | Número no ícone Amigos (`requests` e `places`) · marca o feed como visto até `until` |
 | `GET/POST /api/friendships` · `POST /api/friendships/{id}/accept` · `DELETE /api/friendships/{id}` | Amizades |

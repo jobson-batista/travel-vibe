@@ -39,7 +39,7 @@ describe('SyncService (offline queue)', () => {
     expect((await db.myPlace('p1'))?.name).toBe('Servidor');
     expect(s.pending()).toBe(0);
     expect(s.syncing()).toBe(false);
-    expect(events).toEqual([{ type: 'ok' }]);
+    expect(events).toEqual([{ type: 'ok', sent: 1 }]);
   });
 
   it('keeps the newer local copy when the place changed while it was being sent', async () => {
@@ -121,7 +121,7 @@ describe('SyncService (offline queue)', () => {
     server(() => json({ error: 'Nome muito longo.' }, 400));
     const s = service();
     await s.sync();
-    expect(events).toEqual([{ type: 'dropped', message: 'Nome muito longo.' }, { type: 'ok' }]);
+    expect(events).toEqual([{ type: 'dropped', message: 'Nome muito longo.' }, { type: 'ok', sent: 0 }]);
     expect(s.pending()).toBe(0);
   });
 

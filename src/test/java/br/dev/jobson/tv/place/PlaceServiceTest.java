@@ -37,6 +37,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 class PlaceServiceTest {
 
+    private final br.dev.jobson.tv.achievement.AchievementService achievements =
+            org.mockito.Mockito.mock(br.dev.jobson.tv.achievement.AchievementService.class);
+
     private static final Instant NOW = Instant.parse("2026-12-20T12:00:00Z");
 
     private final PlaceRepository places = mock(PlaceRepository.class);
@@ -49,7 +52,8 @@ class PlaceServiceTest {
     private final PlaceSocialStore social = mock(PlaceSocialStore.class);
     private final PushNotifier push = mock(PushNotifier.class);
     private final PlaceService service = new PlaceService(places, photos, users, friendships, storage, trips,
-            tripMembers, social, push, Clock.fixed(NOW, ZoneOffset.UTC));
+            tripMembers, social, push, achievements,
+            org.mockito.Mockito.mock(br.dev.jobson.tv.challenge.ChallengeService.class), Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final User ana = new User("ana@x.com", "Ana", "ana", "h", NOW);
     private final User beto = new User("beto@x.com", "Beto", "beto", "h", NOW);

@@ -30,6 +30,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 class PhotoServiceTest {
 
+    private final br.dev.jobson.tv.achievement.AchievementService achievements =
+            org.mockito.Mockito.mock(br.dev.jobson.tv.achievement.AchievementService.class);
+
     static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00};
     private static final Instant NOW = Instant.parse("2026-12-20T12:00:00Z");
 
@@ -37,7 +40,7 @@ class PhotoServiceTest {
     private final PlaceRepository places = mock(PlaceRepository.class);
     private final FriendshipService friendships = mock(FriendshipService.class);
     private final PhotoStorage storage = mock(PhotoStorage.class);
-    private final PhotoService service = new PhotoService(photos, places, friendships, storage, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final PhotoService service = new PhotoService(photos, places, friendships, storage, achievements, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final UUID ana = UUID.randomUUID();
     private final Place place = new Place(UUID.randomUUID(), ana, NOW);

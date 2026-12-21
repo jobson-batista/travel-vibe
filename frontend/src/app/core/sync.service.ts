@@ -8,7 +8,8 @@ import { Place, QueueOp } from './models';
 export type SyncEvent =
   | { type: 'session-expired' }
   | { type: 'dropped'; message: string }
-  | { type: 'ok' };
+  /** {@code sent}: changes the server accepted in this round (0 when there was nothing to send). */
+  | { type: 'ok'; sent: number };
 
 function placeBody(p: Place) {
   const { name, type, latitude, longitude, address, city, rating, comment, visitedOn, updatedAt } = p;
@@ -78,12 +79,14 @@ export class SyncService {
     if (!navigator.onLine) return;
     this.syncing.set(true);
     try {
+      let sent = 0;
       for (;;) {
         const op = await db.firstOp();
         if (!op) break;
         try {
           await this.execute(op);
           await db.removeOp(op.seq!);
+          sent++;
         } catch (e) {
           if (e instanceof ApiError && e.status === 401) {
             this.events.next({ type: 'session-expired' }); // the queue stays for the next sign-in
@@ -98,7 +101,7 @@ export class SyncService {
         }
       }
       await db.replaceMyPlaces(await api.get<Place[]>('/api/places'));
-      this.events.next({ type: 'ok' });
+      this.events.next({ type: 'ok', sent });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) this.events.next({ type: 'session-expired' });
     } finally {

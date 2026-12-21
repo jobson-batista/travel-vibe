@@ -33,6 +33,10 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 15 | Correção do campo de data no iPhone e campo "Outras observações" nas dicas (RF15) | ✅ (21/12/2026) |
 | 16 | Número de novidades no ícone Amigos: pedidos de amizade e lugares novos dos amigos (RF29) | ✅ (21/12/2026) |
 | 17 | Horário do registro e da atualização do lugar (RF30) e notificações push de lugares novos e comentários (RF31) | ✅ local (21/12/2026); produção precisa das chaves no SSM |
+| 18 | Gamificação, subtarefa 1: conquistas derivadas e progresso (RF32) | ✅ local (21/12/2026), aprovada pelo usuário |
+| 19 | Gamificação, subtarefa 2: retrospectiva do ano (RF33) | ✅ local (21/12/2026), aprovada pelo usuário |
+| 20 | Gamificação, subtarefa 3: desafio coletivo do grupo (RF34) | ✅ local (21/12/2026), aprovada pelo usuário |
+| 21 | Gamificação, subtarefa 4: "Valeu a dica" (RF35) | ✅ local (21/12/2026), aprovada pelo usuário |
 
 ## Decisões tomadas sem consulta
 Estão em `docs/duvidas.md`.

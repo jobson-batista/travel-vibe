@@ -3,6 +3,11 @@ import { CanActivateFn, Router, Routes } from '@angular/router';
 import { SessionService } from './core/session.service';
 import { AccountPage } from './pages/account';
 import { AccountEditPage } from './pages/account-edit';
+import { AchievementsPage } from './pages/achievements';
+import { RecapPage } from './pages/recap';
+import { ChallengesPage } from './pages/challenges';
+import { ChallengeFormPage } from './pages/challenge-form';
+import { ChallengePage } from './pages/challenge';
 import { ExplorePage } from './pages/explore';
 import { FeedPage } from './pages/feed';
 import { HelpPage } from './pages/help';
@@ -35,6 +40,11 @@ export const routes: Routes = [
   { path: 'trip/:id', component: TripPage, canActivate: [ready] },
   { path: 'account', component: AccountPage, canActivate: [ready] },
   { path: 'account/edit', component: AccountEditPage, canActivate: [ready] },
+  { path: 'account/achievements', component: AchievementsPage, canActivate: [ready] },
+  { path: 'account/recap', component: RecapPage, canActivate: [ready] },
+  { path: 'challenges', component: ChallengesPage, canActivate: [ready] },
+  { path: 'challenges/new', component: ChallengeFormPage, canActivate: [ready] },
+  { path: 'challenges/:id', component: ChallengePage, canActivate: [ready] },
   { path: 'help', component: HelpPage, canActivate: [ready] },
   { path: 'welcome', component: WelcomePage, canActivate: [signedIn] },
   { path: '**', redirectTo: 'places' },

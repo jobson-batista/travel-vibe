@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { buildVersion } from './core/build-info';
 import { NewsService } from './core/news.service';
 import { PushService } from './core/push.service';
+import { AchievementsService } from './core/achievements.service';
 import { SessionService } from './core/session.service';
 import { SyncService } from './core/sync.service';
 import { UiService } from './core/ui.service';
@@ -18,6 +19,7 @@ import { Logo } from './shared/logo';
   templateUrl: './app.html',
 })
 export class App {
+  protected readonly onChallenges = signal(false);
   protected readonly session = inject(SessionService);
   protected readonly syncService = inject(SyncService);
   protected readonly ui = inject(UiService);
@@ -45,12 +47,15 @@ export class App {
       if (!this.ui.confirmation() && d.open) d.close();
     });
     // Focus the content after each navigation, for keyboard and screen reader users.
-    inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+    const router = inject(Router);
+    router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+      this.onChallenges.set(router.url.startsWith('/challenges')); // group challenges live under the Friends tab
       window.scrollTo(0, 0);
       this.main().nativeElement.focus({ preventScroll: true });
     });
     if ('serviceWorker' in navigator) this.watchForUpdates();
     inject(PushService); // keeps this device's notifications linked to the account in use
+    inject(AchievementsService); // celebrates a new achievement after a sync
   }
 
   /**

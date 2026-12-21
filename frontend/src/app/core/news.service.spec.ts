@@ -32,7 +32,7 @@ describe('NewsService', () => {
     expect(news.label()).toBe('');
     events.next({ type: 'dropped', message: 'x' });
     expect(calls).toHaveLength(0);
-    events.next({ type: 'ok' });
+    events.next({ type: 'ok', sent: 0 });
     await vi.waitFor(() => expect(news.label()).toBe('2'));
     expect(calls).toMatchObject([{ method: 'GET', url: '/api/friends/news' }]);
   });

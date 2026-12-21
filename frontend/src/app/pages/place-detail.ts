@@ -11,6 +11,7 @@ import { ExploreService, PRICE_LABELS, googleMapsUrl, wazeUrl } from '../core/ex
 import { Comments } from '../shared/comments';
 import { Icon } from '../shared/icon';
 import { Recommend } from '../shared/recommend';
+import { TipThanks } from '../shared/tip-thanks';
 import { PhotoCarousel, PhotoSource } from '../shared/photo-carousel';
 import { Rating, TypeChip } from '../shared/rating';
 
@@ -37,7 +38,7 @@ async function findPlace(id: string): Promise<Place | null> {
 
 @Component({
   selector: 'app-place-detail',
-  imports: [RouterLink, Icon, Rating, TypeChip, PhotoCarousel, Comments, Recommend],
+  imports: [RouterLink, Icon, Rating, TypeChip, PhotoCarousel, Comments, Recommend, TipThanks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (place(); as p) {
@@ -47,7 +48,8 @@ async function findPlace(id: string): Promise<Place | null> {
         <app-photo-carousel [photos]="photos()" [placeName]="p.name" [type]="p.type" [location]="p.city" />
       }
       <h1 class="title">{{ p.name }}</h1>
-      <div class="line"><app-rating [value]="p.rating" /><app-type-chip [type]="p.type" /></div>
+      <div class="line"><app-rating [value]="p.rating" /><app-type-chip [type]="p.type" />
+        @if (complete(p)) { <span class="chip quality" title="Tem foto, nota e dica">Registro completo</span> }</div>
       <p class="muted">Visitado em {{ date(p.visitedOn) }}</p>
       @if (p.createdAt) {
         <p class="muted small stamps">
@@ -85,6 +87,7 @@ async function findPlace(id: string): Promise<Place | null> {
           <button type="button" class="button text-danger" (click)="remove(p)">Excluir</button>
         }
       </div>
+      @if (!p.mine) { <app-tip-thanks [placeId]="p.id" [owner]="p.authorName || 'quem registrou'" [saved]="p.saved" /> }
       <div class="recommend-area"><app-recommend [placeId]="p.id" /></div>
       <app-comments [placeId]="p.id" />
     } @else if (notFound()) {
@@ -129,6 +132,9 @@ export class PlaceDetailPage {
   }
 
   protected date = formatDate;
+  /** Photo, rating (always present) and at least one tip: a record that helps whoever goes next. */
+  protected complete = (p: Place) => this.photos().length > 0
+    && !!(p.tipOrder || p.tipAvoid || p.priceLevel || p.bestTime || p.otherNotes);
   protected at = formatMoment;
   protected full = fullDateTime;
   /** Changed after it was registered (a minute of margin: the first save also sets the edit time). */
