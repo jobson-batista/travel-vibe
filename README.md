@@ -168,6 +168,7 @@ Todas as rotas `/api/**`, exceto csrf, signup e login, exigem sessão. Todo `POS
 | `GET /api/places` · `GET/PUT/DELETE /api/places/{id}` | Meus lugares (PUT idempotente com UUID gerado no celular) |
 | `PUT /api/places/{placeId}/photos/{photoId}` (campo multipart `file`) · `GET/DELETE /api/photos/{photoId}` | Fotos (JPEG/PNG/WebP, até 5 MB e 5 por lugar) |
 | `GET /api/feed?before=&limit=` | Lugares dos amigos |
+| `GET /api/friends/news` · `PUT /api/feed/seen` | Número no ícone Amigos (`requests` e `places`) · marca o feed como visto até `until` |
 | `GET/POST /api/friendships` · `POST /api/friendships/{id}/accept` · `DELETE /api/friendships/{id}` | Amizades |
 | `PUT /api/me/onboarding` | Marca as telas de boas-vindas como vistas (vale para todos os aparelhos) |
 | `POST /api/support-messages` | Mensagem da tela Ajuda (`category`: `QUESTION`, `PROBLEM` ou `SUGGESTION`; `message` de 10 a 2000 caracteres) |

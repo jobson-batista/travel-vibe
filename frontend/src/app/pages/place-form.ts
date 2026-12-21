@@ -95,6 +95,8 @@ interface Thumb { key: string; src: string; remove: () => void; }
           </div>
           <div class="field"><label for="best-time">Melhor horário</label>
             <input id="best-time" name="bestTime" maxlength="100" placeholder="Ex.: pôr do sol, almoço em dia de semana" [(ngModel)]="bestTime" /></div>
+          <div class="field"><label for="other-notes">Outras observações</label>
+            <textarea id="other-notes" name="otherNotes" maxlength="2000" rows="4" placeholder="Ex.: tem estacionamento, aceita pet, leve casaco" [(ngModel)]="otherNotes"></textarea></div>
         </fieldset>
 
         <fieldset class="box">
@@ -151,6 +153,7 @@ export class PlaceFormPage {
   protected tipOrder = '';
   protected tipAvoid = '';
   protected bestTime = '';
+  protected otherNotes = '';
   protected tripId: string | null = null;
   protected readonly prices = PRICE_LABELS;
   protected readonly priceNames = ['', 'Barato', 'Preço médio', 'Caro', 'Muito caro'];
@@ -228,6 +231,7 @@ export class PlaceFormPage {
       this.tipOrder = found.tipOrder ?? '';
       this.tipAvoid = found.tipAvoid ?? '';
       this.bestTime = found.bestTime ?? '';
+      this.otherNotes = found.otherNotes ?? '';
       this.priceLevel.set(found.priceLevel ?? null);
       this.tripId = found.tripId ?? null;
       this.pendingPhotos.set(await db.placePhotos(found.id));
@@ -340,7 +344,7 @@ export class PlaceFormPage {
       comment: this.comment.trim() || null, visitedOn: this.visitedOn, updatedAt: now,
       createdAt: this.base.createdAt || now, photos: this.serverPhotos(), mine: true, authorName: this.session.me()?.name,
       tipOrder: this.tipOrder.trim() || null, tipAvoid: this.tipAvoid.trim() || null, priceLevel: this.priceLevel(),
-      bestTime: this.bestTime.trim() || null, tripId: this.tripId,
+      bestTime: this.bestTime.trim() || null, otherNotes: this.otherNotes.trim() || null, tripId: this.tripId,
       tripName: this.trips().find((t) => t.id === this.tripId)?.name ?? null,
     };
     await db.savePlaceLocal(place, this.newPhotos(), this.deletedPhotos);

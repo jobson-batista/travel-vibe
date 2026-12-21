@@ -30,6 +30,8 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 12b | Fotos no S3 em vez do disco da EC2 | ⏸️ |
 | 13 | Convite de amizade pelo nome de usuário, além do e-mail (RF26) | ✅ (20/12/2026) |
 | 14 | Boas-vindas (onboarding) para contas novas e tela Ajuda com perguntas frequentes, rever a introdução e formulário salvo no banco (RF27–RF28) | ✅ (20/12/2026) |
+| 15 | Correção do campo de data no iPhone e campo "Outras observações" nas dicas (RF15) | ✅ (21/12/2026) |
+| 16 | Número de novidades no ícone Amigos: pedidos de amizade e lugares novos dos amigos (RF29) | ✅ (21/12/2026) |
 
 ## Decisões tomadas sem consulta
 Estão em `docs/duvidas.md`.

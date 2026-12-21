@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { api, ApiError } from '../core/api';
 import * as db from '../core/db';
 import { Friendships, Place } from '../core/models';
+import { NewsService } from '../core/news.service';
 import { SessionService } from '../core/session.service';
 import { SyncService } from '../core/sync.service';
 import { UiService } from '../core/ui.service';
@@ -70,6 +72,7 @@ export class FeedPage {
   protected readonly sync = inject(SyncService);
   private readonly session = inject(SessionService);
   private readonly ui = inject(UiService);
+  private readonly news = inject(NewsService);
   protected readonly online = navigator.onLine;
   protected readonly view = signal(memory.view);
   protected readonly items = signal<Place[]>([]);
@@ -89,6 +92,11 @@ export class FeedPage {
 
   constructor() {
     this.load();
+    this.news.tabTapped.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.loading()) return;
+      window.scrollTo(0, 0);
+      this.load();
+    });
   }
 
   protected async load(): Promise<void> {
@@ -123,11 +131,19 @@ export class FeedPage {
     this.stale.set(stale);
     this.hasMore.set(!stale && items.length >= PAGE);
     this.loading.set(false);
+    this.markSeen();
+  }
+
+  /** Clears the new places from the tab's number once the fresh list is on the screen (not a saved copy, not the map). */
+  private markSeen(): void {
+    const newest = this.items()[0]?.createdAt;
+    if (newest && !this.loading() && !this.stale() && this.view() === 'feed') this.news.feedSeen(newest);
   }
 
   protected setView(v: 'feed' | 'map'): void {
     memory.view = v;
     this.view.set(v);
+    this.markSeen();
   }
 
   protected async more(): Promise<void> {

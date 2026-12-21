@@ -70,7 +70,7 @@ class PlaceServiceTest {
 
     private static PlaceRequest request(Instant updatedAt, UUID tripId) {
         return new PlaceRequest(" Cantina ", PlaceType.RESTAURANT, -29.3, -50.8, "  ", " Gramado ", 5, "Boa",
-                LocalDate.of(2026, 12, 19), updatedAt, " Sopa ", "", 2, null, tripId);
+                LocalDate.of(2026, 12, 19), updatedAt, " Sopa ", "", 2, null, " Leve casaco ", tripId);
     }
 
     private Place stored(User owner, Instant updatedAt) {
@@ -91,6 +91,7 @@ class PlaceServiceTest {
             assertThat(p.city()).isEqualTo("Gramado");
             assertThat(p.tipOrder()).isEqualTo("Sopa");
             assertThat(p.tipAvoid()).isNull();
+            assertThat(p.otherNotes()).isEqualTo("Leve casaco");
             assertThat(p.priceLevel()).isEqualTo(2);
             assertThat(p.mine()).isTrue();
             assertThat(p.authorName()).isEqualTo("Ana");
@@ -101,11 +102,11 @@ class PlaceServiceTest {
     @Test
     void aVisitInTheFutureIsRefusedButTomorrowIsAllowedForTimeZones() {
         var future = new PlaceRequest("X", PlaceType.BAR, 0d, 0d, null, null, 3, null, LocalDate.of(2026, 12, 22), NOW,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         assertThatThrownBy(() -> service.save(ana.getId(), UUID.randomUUID(), future))
                 .isInstanceOf(BusinessException.class).hasMessage("A data da visita não pode estar no futuro.");
         var tomorrow = new PlaceRequest("X", PlaceType.BAR, 0d, 0d, null, null, 3, null, LocalDate.of(2026, 12, 21), NOW,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         assertThat(service.save(ana.getId(), UUID.randomUUID(), tomorrow).created()).isTrue();
     }
 

@@ -46,7 +46,7 @@ Nome "travel vibe" em minúsculas, desenhado com traço grosso de pontas redonda
 │ ★★★★★ Excelente  (☂ Praia)  │
 │ Água morna e transparente…  │
 └─────────────────────────────┘
-[ Lugares ]  ( ◯ )  [ Amigos ][ Conta ]  ← barra preta, botão central branco
+[ Lugares ]  ( ◯ )  [ Amigos ][ Conta ]  ← barra preta, botão central branco; número vermelho em Amigos quando há novidades
 ```
 - Coluna única, até 600 px, centralizada no desktop.
 - **Feed de amigos:**
@@ -66,7 +66,7 @@ Nome "travel vibe" em minúsculas, desenhado com traço grosso de pontas redonda
 - **Explorar** (barra de baixo, entre Lugares e o botão central): abas Perto, Quero ir e Cidades. "Perto" lista por distância com botões Google Maps e Waze; "Cidades" agrupa em Comer e beber, Dormir, Visitar e fazer.
 - **Amigos**: abas Recentes (feed, com "Recomendados para você" no topo) e Mapa (todos os lugares dos amigos, com filtros).
 - **Lugares**: abas Lista, Mapa e Viagens. A viagem abre com o trajeto no mapa e os lugares numerados na ordem da visita (é uma sequência de verdade).
-- **Detalhe do lugar**: dicas num bloco (Peça, Evite, Preço, Melhor horário), "Quero ir", Google Maps e Waze, recomendar e comentários.
+- **Detalhe do lugar**: dicas num bloco (Peça, Evite, Preço, Melhor horário, Outras observações), "Quero ir", Google Maps e Waze, recomendar e comentários.
 
 ## O que não copiamos do BeReal.
 Foto dupla selfie + cena, horário obrigatório para postar, RealMojis, curtidas, "amigos de amigos" ou qualquer audiência pública (RF09), além do nome, da logo e da arte do app.

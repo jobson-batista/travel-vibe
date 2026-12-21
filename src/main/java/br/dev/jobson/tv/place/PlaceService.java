@@ -124,7 +124,7 @@ public class PlaceService {
                 .filter(t -> t.getUserId().equals(me) || tripMembers.isMember(t.getId(), me)).isPresent()
                 ? r.tripId() : null;
         p.updateExtras(blankToNull(r.tipOrder()), blankToNull(r.tipAvoid()), r.priceLevel(),
-                blankToNull(r.bestTime()), tripId);
+                blankToNull(r.bestTime()), blankToNull(r.otherNotes()), tripId);
         places.saveAndFlush(p);
         return new SaveResult(toResponses(List.of(p), me).getFirst(), created);
     }

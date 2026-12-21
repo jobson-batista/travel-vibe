@@ -28,13 +28,13 @@ describe('SyncService (offline queue)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('sends a saved place with its tips and trip, then mirrors the server list', async () => {
-    await db.savePlaceLocal(place({ tipOrder: 'Sopa', priceLevel: 2 }));
+    await db.savePlaceLocal(place({ tipOrder: 'Sopa', priceLevel: 2, otherNotes: 'Leve casaco' }));
     const calls = server((c) => json({ ...place(), ...(c.body as object), photos: [] }));
     const s = service();
     await s.sync();
     expect(calls[0]).toMatchObject({ method: 'PUT', url: '/api/places/p1' });
     expect(calls[0].body).toMatchObject({ name: 'Cantina', tipOrder: 'Sopa', priceLevel: 2, tipAvoid: null,
-      bestTime: null, tripId: null });
+      bestTime: null, otherNotes: 'Leve casaco', tripId: null });
     expect(await db.fullQueue()).toEqual([]);
     expect((await db.myPlace('p1'))?.name).toBe('Servidor');
     expect(s.pending()).toBe(0);
