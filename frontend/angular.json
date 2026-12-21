@@ -71,7 +71,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "650kB",
+                  "maximumWarning": "700kB",
                   "maximumError": "1MB"
                 },
                 {
@@ -129,6 +129,7 @@
               "src/app/core/models.ts",
               "src/app/core/map.ts",
               "src/app/core/build-info.ts",
+              "src/app/core/card-canvas.ts",
               "src/**/*.spec.ts"
             ],
             "coverageReporters": [

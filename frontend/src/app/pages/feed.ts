@@ -11,6 +11,7 @@ import { UiService } from '../core/ui.service';
 import { FeedEntry } from '../shared/feed-entry';
 import { FriendRequestForm } from '../shared/friend-request-form';
 import { FriendsMap } from '../shared/friends-map';
+import { ChallengesSummary } from '../shared/challenges-summary';
 import { Inbox } from '../shared/inbox';
 
 const memory = { view: 'feed' as 'feed' | 'map' };
@@ -20,7 +21,7 @@ const PAGE = 20;
 /** Friends' places (RF10): only accepted friends, filtered on the server; never my own places. */
 @Component({
   selector: 'app-feed',
-  imports: [RouterLink, FeedEntry, FriendRequestForm, FriendsMap, Inbox],
+  imports: [RouterLink, ChallengesSummary, FeedEntry, FriendRequestForm, FriendsMap, Inbox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="sr-only">Lugares dos amigos</h1>
@@ -32,6 +33,7 @@ const PAGE = 20;
       <app-friends-map />
     } @else {
       <p class="context">{{ context() }}</p>
+      <app-challenges-summary />
       <app-inbox />
 
       @if (stale()) {

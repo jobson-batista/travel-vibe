@@ -65,6 +65,9 @@ class ApiIntegrationTest {
     @Autowired
     SupportMessageRepository supportMessages;
 
+    @Autowired
+    br.dev.jobson.tv.thanks.ThanksService thanks;
+
     @MockitoBean
     Geocoder geocoder;
 
@@ -577,6 +580,265 @@ class ApiIntegrationTest {
         verify(pushTransport, timeout(5000).times(2)).send(eq(URI.create(anaEndpoint)), any(), any());
 
         assertThat(new TestClient(port).get("/api/push/key").status()).isEqualTo(401);
+    }
+
+    @Test
+    void achievementsAreWorkedOutForTheOwnerAndAnnouncedOnce() {
+        when(pushTransport.send(any(), any(), any())).thenReturn(201);
+        var ana = loggedIn("Zelia");
+        var beto = loggedIn("Abel");
+        befriend(ana, beto);
+
+        // Earned before the first check: recorded as already seen, no celebration and no notification.
+        String old = newPlace(ana, "Antigo");
+        var first = ana.get("/api/me/progress").json();
+        assertThat(first.get("collection").get("places").asInt()).isEqualTo(1);
+        assertThat(first.get("collection").get("typesTotal").asInt()).isEqualTo(10);
+        var firstPlace = achievement(first, "FIRST_PLACE");
+        assertThat(firstPlace.get("unlocked").asBoolean()).isTrue();
+        assertThat(firstPlace.get("fresh").asBoolean()).isFalse();
+        var cities = achievement(first, "CITIES_5");
+        assertThat(cities.get("unlocked").asBoolean()).isFalse();
+        assertThat(cities.get("progress").asInt()).isEqualTo(1);
+        assertThat(cities.get("remaining").asString()).isEqualTo("Faltam 4 cidades");
+
+        // "Fui por indicação": a friend's place on "Quero ir", then a place of mine 50 m away.
+        String betoPlace = newPlace(beto, "Cantina do Beto");
+        assertThat(ana.put("/api/saved/" + betoPlace, Map.of()).status()).isIn(200, 204);
+        var near = place("Cantina", Instant.now().minusSeconds(5));
+        near.put("type", "CAFE");
+        near.put("latitude", -8.0505);
+        assertThat(ana.put("/api/places/" + UUID.randomUUID(), near).status()).isEqualTo(201);
+
+        var after = ana.get("/api/me/progress").json();
+        var referral = achievement(after, "REFERRAL");
+        assertThat(referral.get("unlocked").asBoolean()).isTrue();
+        assertThat(referral.get("fresh").asBoolean()).isTrue();
+        assertThat(ana.put("/api/me/achievements/seen", Map.of()).status()).isEqualTo(204);
+        assertThat(achievement(ana.get("/api/me/progress").json(), "REFERRAL").get("fresh").asBoolean()).isFalse();
+
+        // Recalculating after the place is deleted keeps what was unlocked.
+        assertThat(ana.delete("/api/places/" + old).status()).isEqualTo(204);
+        assertThat(achievement(ana.get("/api/me/progress").json(), "FIRST_PLACE").get("unlocked").asBoolean()).isTrue();
+
+        assertThat(new TestClient(port).get("/api/me/progress").status()).isEqualTo(401);
+    }
+
+    @Test
+    void theRecapIsTheOwnersAndNamesOnlyFriendsAsTravelCompanions() {
+        var ana = loggedIn("Ines");
+        var beto = loggedIn("Bruno");
+        var carla = loggedIn("Clara");
+        befriend(ana, beto);
+        befriend(ana, carla);
+        String trip = ana.post("/api/trips", Map.of("name", "Sertão", "startedOn", "2026-02-01")).json().get("id").asString();
+        String base = "/api/trips/" + trip + "/members";
+        assertThat(ana.post(base, Map.of("login", emailOf(beto))).status()).isEqualTo(200);
+        assertThat(ana.post(base, Map.of("login", emailOf(carla))).status()).isEqualTo(200);
+        int year = LocalDate.now().getYear();
+
+        var empty = carla.get("/api/me/recap?year=" + year).json();
+        assertThat(empty.get("ready").asBoolean()).isFalse();
+        assertThat(empty.get("places").asInt()).isZero();
+        assertThat(empty.get("minPlaces").asInt()).isEqualTo(3);
+
+        for (String name : List.of("Bode Assado", "Feira", "Açude")) {
+            var p = place(name, Instant.now().minusSeconds(5));
+            p.put("tripId", trip);
+            assertThat(carla.put("/api/places/" + UUID.randomUUID(), p).status()).isEqualTo(201);
+        }
+        var recap = carla.get("/api/me/recap?year=" + year).json();
+        assertThat(recap.get("ready").asBoolean()).isTrue();
+        assertThat(recap.get("places").asInt()).isEqualTo(3);
+        assertThat(recap.get("trips").asInt()).isEqualTo(1);
+        assertThat(recap.get("topCities").get(0).get("name").asString()).isEqualTo("Recife");
+        assertThat(recap.get("favoriteType").get("type").asString()).isEqualTo("RESTAURANT");
+        // Ana owns the trip and is Clara's friend; Bruno is on it too, but is not Clara's friend.
+        assertThat(recap.get("travelFriend").get("name").asString()).isEqualTo("Ines");
+        assertThat(recap.toString()).doesNotContain("Bruno").doesNotContain("@test.com");
+
+        assertThat(carla.get("/api/me/recap?year=2019").status()).isEqualTo(400);
+        assertThat(carla.get("/api/me/recap?year=" + (year + 1)).status()).isEqualTo(400);
+        assertThat(new TestClient(port).get("/api/me/recap").status()).isEqualTo(401);
+    }
+
+    @Test
+    void aGroupChallengeIsSharedOnlyByMembersAndItsGoalIsCelebratedOnce() throws Exception {
+        when(pushTransport.send(any(), any(), any())).thenReturn(201);
+        var ana = loggedIn("Gilda");
+        var beto = loggedIn("Heitor");
+        var carla = loggedIn("Iara");
+        var dani = loggedIn("Joel");
+        befriend(ana, beto);
+        befriend(ana, carla);
+        var betoPhone = PushTestKeys.browser();
+        String betoEndpoint = "https://web.push.apple.com/" + UUID.randomUUID();
+        assertThat(beto.put("/api/push/subscription", subscription(betoEndpoint, betoPhone)).status()).isEqualTo(204);
+        String betoId = beto.get("/api/me").json().get("id").asString();
+        String daniId = dani.get("/api/me").json().get("id").asString();
+        var period = new HashMap<String, Object>(Map.of("title", "Janeiro na estrada", "target", 3,
+                "startsOn", LocalDate.now().minusDays(1).toString(), "endsOn", LocalDate.now().plusDays(30).toString()));
+
+        period.put("people", List.of(daniId));
+        assertThat(ana.post("/api/challenges", period).status()).isEqualTo(400); // not a friend
+        period.put("people", List.of());
+        assertThat(ana.post("/api/challenges", period).status()).isEqualTo(400); // nobody to share it with
+        period.put("people", List.of(betoId));
+        var created = ana.post("/api/challenges", period);
+        assertThat(created.status()).isEqualTo(201);
+        String id = created.json().get("id").asString();
+        assertThat(created.json().get("progress").asInt()).isZero();
+        assertThat(created.json().get("state").asString()).isEqualTo("ACTIVE");
+
+        // Only members (invited included) see it.
+        assertThat(beto.get("/api/challenges/" + id).json().get("joined").asBoolean()).isFalse();
+        assertThat(carla.get("/api/challenges/" + id).status()).isEqualTo(404);
+        assertThat(dani.get("/api/challenges").json().size()).isZero();
+        assertThat(carla.post("/api/challenges/" + id + "/join", Map.of()).status()).isEqualTo(404);
+
+        newPlace(ana, "Cantina");
+        // Beto's place counts only after joining, and the same spot and type as Ana's counts once for the group.
+        assertThat(beto.put("/api/places/" + UUID.randomUUID(), place("Cantina de novo", Instant.now())).status())
+                .isEqualTo(201);
+        assertThat(ana.get("/api/challenges/" + id).json().get("progress").asInt()).isEqualTo(1);
+        assertThat(beto.post("/api/challenges/" + id + "/join", Map.of()).json().get("progress").asInt()).isEqualTo(1);
+        var bar = place("Bar", Instant.now());
+        bar.put("type", "BAR");
+        bar.put("latitude", -8.1);
+        assertThat(beto.put("/api/places/" + UUID.randomUUID(), bar).status()).isEqualTo(201);
+        assertThat(ana.get("/api/challenges/" + id).json().get("progress").asInt()).isEqualTo(2);
+
+        // Leaving keeps what was registered; the challenge disappears for whoever left.
+        assertThat(beto.post("/api/challenges/" + id + "/leave", Map.of()).status()).isEqualTo(204);
+        assertThat(beto.get("/api/challenges/" + id).status()).isEqualTo(404);
+        var seenByAna = ana.get("/api/challenges/" + id).json();
+        assertThat(seenByAna.get("progress").asInt()).isEqualTo(2);
+        assertThat(seenByAna.get("members").size()).isEqualTo(1);
+        assertThat(beto.post("/api/challenges/" + id + "/join", Map.of()).status()).isEqualTo(200);
+        // No one's own count is exposed: members carry only who they are and whether they joined.
+        var member = ana.get("/api/challenges/" + id).json().get("members").get(1);
+        assertThat(member.propertyNames()).containsExactlyInAnyOrder("name", "username", "avatarId", "joined");
+
+        var museum = place("Museu", Instant.now());
+        museum.put("type", "MUSEUM");
+        museum.put("latitude", -8.2);
+        assertThat(ana.put("/api/places/" + UUID.randomUUID(), museum).status()).isEqualTo(201);
+        var done = beto.get("/api/challenges/" + id).json();
+        assertThat(done.get("state").asString()).isEqualTo("COMPLETED");
+        assertThat(done.get("progress").asInt()).isEqualTo(3);
+        var park = place("Parque", Instant.now());
+        park.put("type", "PARK");
+        park.put("latitude", -8.3);
+        assertThat(ana.put("/api/places/" + UUID.randomUUID(), park).status()).isEqualTo(201);
+        assertThat(beto.get("/api/challenges/" + id).json().get("progress").asInt()).isEqualTo(3);
+
+        // Beto got the invitation, the goal once, and the friend notices for Ana's three places.
+        var body = org.mockito.ArgumentCaptor.forClass(byte[].class);
+        verify(pushTransport, timeout(5000).times(5)).send(eq(URI.create(betoEndpoint)), any(), body.capture());
+        var titles = body.getAllValues().stream().map(b -> {
+            try {
+                return TestClient.JSON.readTree(betoPhone.decrypt(b)).get("title").asString();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }).toList();
+        assertThat(titles).filteredOn(t -> t.startsWith("Meta batida")).containsExactly("Meta batida: Janeiro na estrada");
+        assertThat(titles).filteredOn(t -> t.contains("chamou você para um desafio")).hasSize(1);
+
+        // Declining an invitation removes it.
+        period.put("people", List.of(carla.get("/api/me").json().get("id").asString()));
+        String second = ana.post("/api/challenges", period).json().get("id").asString();
+        assertThat(carla.post("/api/challenges/" + second + "/decline", Map.of()).status()).isEqualTo(204);
+        assertThat(carla.get("/api/challenges/" + second).status()).isEqualTo(404);
+        assertThat(new TestClient(port).get("/api/challenges").status()).isEqualTo(401);
+    }
+
+    @Test
+    void friendsWhoUsedATipThankItPrivatelyAndTheOwnerGetsOneSummary() throws Exception {
+        when(pushTransport.send(any(), any(), any())).thenReturn(201);
+        var ana = loggedIn("Kátia");
+        var beto = loggedIn("Lauro");
+        var carla = loggedIn("Mirela");
+        var dani = loggedIn("Nestor");
+        befriend(ana, beto);
+        befriend(ana, carla);
+        befriend(beto, carla);
+        var anaPhone = PushTestKeys.browser();
+        String anaEndpoint = "https://web.push.apple.com/" + UUID.randomUUID();
+        assertThat(ana.put("/api/push/subscription", subscription(anaEndpoint, anaPhone)).status()).isEqualTo(204);
+        String id = newPlace(ana, "Cantina da Kátia");
+        String thanksUrl = "/api/places/" + id + "/thanks";
+
+        // Nothing done with the tip yet, not a friend, or the owner: no thanks.
+        assertThat(beto.get(thanksUrl).json().get("canThank").asBoolean()).isFalse();
+        assertThat(beto.post(thanksUrl, Map.of()).status()).isEqualTo(400);
+        assertThat(dani.post(thanksUrl, Map.of()).status()).isEqualTo(404);
+        assertThat(dani.get(thanksUrl).json().get("canThank").asBoolean()).isFalse();
+        assertThat(ana.post(thanksUrl, Map.of()).status()).isEqualTo(404);
+
+        // Beto recommended it; Carla saved it and then went (a place of hers 55 m away).
+        String carlaId = carla.get("/api/me").json().get("id").asString();
+        assertThat(beto.post("/api/recommendations", Map.of("placeId", id, "recipientIds", List.of(carlaId))).status())
+                .isIn(200, 201, 204);
+        assertThat(beto.get(thanksUrl).json().get("canThank").asBoolean()).isTrue();
+        assertThat(beto.post(thanksUrl, Map.of()).status()).isEqualTo(204);
+        assertThat(beto.post(thanksUrl, Map.of()).status()).isEqualTo(204); // twice is once
+        var state = beto.get(thanksUrl).json();
+        assertThat(state.get("thanked").asBoolean()).isTrue();
+        assertThat(state.get("canThank").asBoolean()).isFalse();
+        assertThat(carla.put("/api/saved/" + id, Map.of()).status()).isIn(200, 204);
+        var near = place("Café ao lado", Instant.now());
+        near.put("type", "CAFE");
+        near.put("latitude", -8.0505);
+        assertThat(carla.put("/api/places/" + UUID.randomUUID(), near).status()).isEqualTo(201);
+        assertThat(carla.post(thanksUrl, Map.of()).status()).isEqualTo(204);
+
+        var received = ana.get("/api/me/thanks").json();
+        assertThat(received.size()).isEqualTo(2);
+        assertThat(received.get(0).get("reason").asString()).isEqualTo("REFERRAL");
+        assertThat(received.get(1).get("reason").asString()).isEqualTo("RECOMMENDED");
+        assertThat(received.get(0).get("fresh").asBoolean()).isTrue();
+        assertThat(beto.get("/api/me/thanks").json().size()).isZero();
+        assertThat(ana.put("/api/me/thanks/seen", Map.of()).status()).isEqualTo(204);
+        assertThat(ana.get("/api/me/thanks").json().get(0).get("fresh").asBoolean()).isFalse();
+
+        // One summary for both, and nothing more on the next run.
+        thanks.sendDailySummary();
+        thanks.sendDailySummary();
+        Thread.sleep(500);
+        var body = org.mockito.ArgumentCaptor.forClass(byte[].class);
+        verify(pushTransport, timeout(5000).atLeastOnce()).send(eq(URI.create(anaEndpoint)), any(), body.capture());
+        var summaries = body.getAllValues().stream().map(b -> {
+            try {
+                return TestClient.JSON.readTree(anaPhone.decrypt(b));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }).filter(m -> m.get("title").asString().equals("Valeu a dica!")).toList();
+        assertThat(summaries).singleElement()
+                .satisfies(m -> assertThat(m.get("body").asString()).isEqualTo("2 amigos agradeceram suas dicas."));
+
+        // After the friendship ends, the thanks no longer show and cannot be sent.
+        String betoUser = beto.get("/api/me").json().get("id").asString();
+        String friendship = null;
+        for (var f : ana.get("/api/friendships").json().get("friends")) {
+            if (f.get("userId").asString().equals(betoUser)) {
+                friendship = f.get("friendshipId").asString();
+            }
+        }
+        assertThat(ana.delete("/api/friendships/" + friendship).status()).isEqualTo(204);
+        assertThat(ana.get("/api/me/thanks").json().size()).isEqualTo(1);
+        assertThat(beto.post(thanksUrl, Map.of()).status()).isEqualTo(404);
+        assertThat(new TestClient(port).get("/api/me/thanks").status()).isEqualTo(401);
+    }
+
+    private static tools.jackson.databind.JsonNode achievement(tools.jackson.databind.JsonNode progress, String code) {
+        for (var a : progress.get("achievements")) {
+            if (a.get("code").asString().equals(code)) {
+                return a;
+            }
+        }
+        throw new AssertionError("missing " + code);
     }
 
     private static Map<String, Object> subscription(String endpoint, PushTestKeys.Browser phone) {

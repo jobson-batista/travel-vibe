@@ -4,6 +4,7 @@ import { api, ApiError } from '../core/api';
 import * as db from '../core/db';
 import { squareAvatar } from '../core/format';
 import { Friendships, Me } from '../core/models';
+import { AchievementsService } from '../core/achievements.service';
 import { NewsService } from '../core/news.service';
 import { SessionService } from '../core/session.service';
 import { UiService } from '../core/ui.service';
@@ -11,11 +12,13 @@ import { Avatar } from '../shared/avatar';
 import { FriendRequestForm } from '../shared/friend-request-form';
 import { Icon } from '../shared/icon';
 import { NotificationSettings } from '../shared/notification-settings';
+import { ProgressSummary } from '../shared/progress-summary';
+import { ThanksReceived } from '../shared/thanks-received';
 import { ThemeSwitch } from '../shared/theme-switch';
 
 @Component({
   selector: 'app-account',
-  imports: [RouterLink, Avatar, FriendRequestForm, Icon, NotificationSettings, ThemeSwitch],
+  imports: [RouterLink, Avatar, FriendRequestForm, Icon, NotificationSettings, ProgressSummary, ThanksReceived, ThemeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="profile">
@@ -40,6 +43,9 @@ import { ThemeSwitch } from '../shared/theme-switch';
         <button type="button" class="button secondary" (click)="session.signOut()">Sair</button>
       </div>
     </section>
+
+    <app-progress-summary />
+    <app-thanks-received />
 
     <section class="box">
       <h2>Aparência</h2>
@@ -97,6 +103,7 @@ export class AccountPage {
 
   constructor() {
     this.load();
+    inject(AchievementsService).refresh();
   }
 
   private async load(): Promise<void> {

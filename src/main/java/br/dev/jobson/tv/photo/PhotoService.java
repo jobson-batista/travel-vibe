@@ -1,5 +1,6 @@
 package br.dev.jobson.tv.photo;
 
+import br.dev.jobson.tv.achievement.AchievementService;
 import br.dev.jobson.tv.common.BusinessException;
 import br.dev.jobson.tv.common.NotFoundException;
 import br.dev.jobson.tv.friendship.FriendshipService;
@@ -32,14 +33,16 @@ public class PhotoService {
     private final PlaceRepository places;
     private final FriendshipService friendships;
     private final PhotoStorage storage;
+    private final AchievementService achievements;
     private final Clock clock;
 
     public PhotoService(PhotoRepository photos, PlaceRepository places, FriendshipService friendships,
-                        PhotoStorage storage, Clock clock) {
+                        PhotoStorage storage, AchievementService achievements, Clock clock) {
         this.photos = photos;
         this.places = places;
         this.friendships = friendships;
         this.storage = storage;
+        this.achievements = achievements;
         this.clock = clock;
     }
 
@@ -81,6 +84,7 @@ public class PhotoService {
         });
         photos.saveAndFlush(new Photo(photoId, placeId, type, data.length, clock.instant()));
         log.info("Photo saved: photoId={} placeId={} userId={}", photoId, placeId, me);
+        achievements.evaluate(me); // photos count for "Fotógrafo"
         return true;
     }
 

@@ -125,3 +125,94 @@ export interface GeoResult {
   latitude: number;
   longitude: number;
 }
+
+/** The user's own collection and achievements (GET /api/me/progress). */
+export interface ProgressCollection {
+  places: number;
+  cities: number;
+  types: number;
+  typesTotal: number;
+  trips: number;
+  photos: number;
+}
+
+export interface AchievementView {
+  code: string;
+  track: string;
+  title: string;
+  description: string;
+  unlocked: boolean;
+  unlockedAt: string | null;
+  /** Unlocked and not seen in the app yet. */
+  fresh: boolean;
+  progress: number;
+  target: number;
+  /** "Faltam 2 tipos", while locked. */
+  remaining: string | null;
+}
+
+export interface Progress {
+  collection: ProgressCollection;
+  achievements: AchievementView[];
+}
+
+/** The user's own year (GET /api/me/recap). */
+export interface Recap {
+  year: number;
+  /** Enough places for a recap worth showing. */
+  ready: boolean;
+  minPlaces: number;
+  places: number;
+  cities: number;
+  trips: number;
+  photos: number;
+  topCities: { name: string; places: number }[];
+  favoriteType: { type: PlaceType; places: number } | null;
+  bestPlace: { id: string; name: string; city: string | null; type: PlaceType; rating: number; photoId: string | null } | null;
+  travelFriend: { name: string; username: string; avatarId: string | null; trips: number } | null;
+  achievements: { code: string; title: string }[];
+}
+
+/** A group challenge: one goal and one progress bar for everyone in it (GET /api/challenges). */
+export interface Challenge {
+  id: string;
+  title: string;
+  target: number;
+  /** Places of the group that count, never above the goal. */
+  progress: number;
+  startsOn: string;
+  endsOn: string;
+  state: 'UPCOMING' | 'ACTIVE' | 'ENDED' | 'COMPLETED';
+  completedAt: string | null;
+  createdBy: string | null;
+  createdByMe: boolean;
+  /** false: I was invited and have not answered. */
+  joined: boolean;
+  members: { name: string; username: string; avatarId: string | null; joined: boolean }[];
+}
+
+export interface ChallengeRequest {
+  title: string;
+  target: number;
+  startsOn: string;
+  endsOn: string;
+  people: string[];
+  tripId: string | null;
+}
+
+/** "Valeu a dica" on a friend's place: can I thank it, did I already. */
+export interface ThanksState {
+  canThank: boolean;
+  thanked: boolean;
+}
+
+/** A thank-you the user received for a tip (only they see it). */
+export interface ReceivedThanks {
+  placeId: string;
+  placeName: string;
+  giverName: string;
+  giverAvatarId: string | null;
+  reason: 'SAVED' | 'RECOMMENDED' | 'REFERRAL';
+  createdAt: string;
+  fresh: boolean;
+}

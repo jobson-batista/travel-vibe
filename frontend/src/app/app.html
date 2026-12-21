@@ -29,7 +29,7 @@
     <a routerLink="/new" class="tab-create" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="Registrar lugar">
       <span class="shutter"><app-icon name="PLUS" /></span>
     </a>
-    <a routerLink="/feed" (click)="news.tabTapped.next()" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <a routerLink="/feed" (click)="news.tabTapped.next()" routerLinkActive="active" [class.tab-current]="onChallenges()" ariaCurrentWhenActive="page">
       <span class="tab-icon"><app-icon name="FRIENDS" />@if (news.label(); as n) { <span class="tab-badge" aria-hidden="true">{{ n }}</span> }</span>
       <span>Amigos@if (news.total(); as n) {<span class="sr-only">, {{ n === 1 ? '1 novidade' : n + ' novidades' }}</span>}</span>
     </a>
