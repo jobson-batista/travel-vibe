@@ -4,6 +4,7 @@ import { api, ApiError } from '../core/api';
 import * as db from '../core/db';
 import { squareAvatar } from '../core/format';
 import { Friendships, Me } from '../core/models';
+import { NewsService } from '../core/news.service';
 import { SessionService } from '../core/session.service';
 import { UiService } from '../core/ui.service';
 import { Avatar } from '../shared/avatar';
@@ -86,6 +87,7 @@ import { ThemeSwitch } from '../shared/theme-switch';
 export class AccountPage {
   protected readonly session = inject(SessionService);
   private readonly ui = inject(UiService);
+  private readonly news = inject(NewsService);
   protected readonly data = signal<Friendships | null>(null);
   protected readonly offline = signal(false);
   protected readonly busy = signal(false);
@@ -152,6 +154,7 @@ export class AccountPage {
     try {
       await fn();
       this.ui.showToast(success, 'ok');
+      this.news.refresh();
       await this.load();
     } catch (e) {
       const err = e as ApiError;

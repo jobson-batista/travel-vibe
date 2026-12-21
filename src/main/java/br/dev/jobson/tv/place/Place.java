@@ -66,6 +66,9 @@ public class Place {
     @Column(name = "best_time", length = 100)
     private String bestTime;
 
+    @Column(name = "other_notes", length = 2000)
+    private String otherNotes;
+
     @Column(name = "trip_id")
     private UUID tripId;
 
@@ -91,12 +94,14 @@ public class Place {
         this.updatedAt = updatedAt;
     }
 
-    /** Short tips and the trip; every value already validated by the service. */
-    public void updateExtras(String tipOrder, String tipAvoid, Integer priceLevel, String bestTime, UUID tripId) {
+    /** Tips and the trip; every value already validated by the service. */
+    public void updateExtras(String tipOrder, String tipAvoid, Integer priceLevel, String bestTime,
+                             String otherNotes, UUID tripId) {
         this.tipOrder = tipOrder;
         this.tipAvoid = tipAvoid;
         this.priceLevel = priceLevel == null ? null : priceLevel.shortValue();
         this.bestTime = bestTime;
+        this.otherNotes = otherNotes;
         this.tripId = tripId;
     }
 
@@ -117,5 +122,6 @@ public class Place {
     public String getTipAvoid() { return tipAvoid; }
     public Short getPriceLevel() { return priceLevel; }
     public String getBestTime() { return bestTime; }
+    public String getOtherNotes() { return otherNotes; }
     public UUID getTripId() { return tripId; }
 }

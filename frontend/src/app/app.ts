@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { buildVersion } from './core/build-info';
+import { NewsService } from './core/news.service';
 import { SessionService } from './core/session.service';
 import { SyncService } from './core/sync.service';
 import { UiService } from './core/ui.service';
@@ -19,6 +20,7 @@ export class App {
   protected readonly session = inject(SessionService);
   protected readonly syncService = inject(SyncService);
   protected readonly ui = inject(UiService);
+  protected readonly news = inject(NewsService);
   protected readonly buildVersion = buildVersion;
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');

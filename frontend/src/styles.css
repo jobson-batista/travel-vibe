@@ -169,6 +169,14 @@ main { max-width: 600px; margin: 0 auto; padding: 0.25rem 1rem calc(96px + env(s
 }
 .tabs a .icon { width: 26px; height: 26px; }
 .tabs a.active { color: var(--fg); }
+/* The number of news on "Amigos". The only red in the bar, the same in both themes (white on it reads at 5:1);
+   the ring in the background color cuts it out of the icon. */
+.tab-icon { position: relative; display: grid; }
+.tab-badge {
+  position: absolute; top: -5px; left: calc(100% - 11px); min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; box-shadow: 0 0 0 2px var(--bg); background: #d70015; color: #fff;
+  font-size: 0.6875rem; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
+}
 .tab-create .shutter {
   /* white ring around the create button, like a camera shutter */
   display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
@@ -215,7 +223,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0.25rem 1rem calc(96px + env(s
 }
 
 .form { display: grid; gap: 1rem; }
-.field { display: grid; gap: 0.5rem; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
 .field small { margin-top: -0.1rem; }
 .field label, .field .label { font-weight: 600; font-size: var(--t-xs); color: var(--muted); }
 .field small { color: var(--muted); font-size: var(--t-xs); }
@@ -227,6 +235,10 @@ input, select, textarea {
 input::placeholder, textarea::placeholder { color: var(--placeholder); }
 input:focus, select:focus, textarea:focus { border-color: var(--fg); outline: none; }
 textarea { resize: vertical; }
+/* iOS draws the native date field with its own box: it ignores border-box (so it spills out of the card) and
+   centers the text. Without the native appearance it follows the same rules as the other fields. */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: left; }
 input[type="date"]::-webkit-calendar-picker-indicator { filter: var(--date-icon-filter); }
 .hidden-input { display: none; }
 
@@ -359,6 +371,8 @@ app-place-detail > .muted.small { margin-top: 0.5rem; }
 .tips div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.75rem; }
 .tips dt { color: var(--muted); font-weight: 600; font-size: var(--t-xs); padding-top: 0.1rem; }
 .tips dd { margin: 0; overflow-wrap: anywhere; }
+.tips .stacked { grid-template-columns: 1fr; gap: 0.15rem; }
+.tips .stacked dd { white-space: pre-wrap; }
 .recommend-area { margin: 1rem 0; }
 
 /* ---------- Comments ---------- */
@@ -394,7 +408,7 @@ app-place-detail > .muted.small { margin-top: 0.5rem; }
 .trip-row { display: grid; gap: 0.2rem; padding: 0.8rem 0; border-bottom: 1px solid var(--rule); text-decoration: none; }
 .trip-row strong { font-size: var(--t-md); overflow-wrap: anywhere; }
 .trip-row:hover strong { text-decoration: underline; }
-.two-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.two-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .map.large-ish { height: 320px; margin: 1rem 0; }
 .trip-stops { counter-reset: stop; }
 .trip-stops li { counter-increment: stop; display: flex; align-items: center; gap: 0.6rem; }

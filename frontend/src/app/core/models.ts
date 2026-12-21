@@ -25,11 +25,18 @@ export interface Place {
   /** 1 to 4 ($ to $$$$). */
   priceLevel?: number | null;
   bestTime?: string | null;
+  otherNotes?: string | null;
   tripId?: string | null;
   tripName?: string | null;
   /** In my "Quero ir" list. */
   saved?: boolean;
   commentCount?: number;
+}
+
+/** What waits on the "Amigos" tab. */
+export interface FriendNews {
+  requests: number;
+  places: number;
 }
 
 export interface Trip {

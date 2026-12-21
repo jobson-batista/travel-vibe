@@ -421,11 +421,13 @@ class ApiIntegrationTest {
         body.put("tipAvoid", "Fim de semana lota");
         body.put("priceLevel", 2);
         body.put("bestTime", "Almoço");
+        body.put("otherNotes", "n".repeat(2000));
         body.put("tripId", tripId);
         String id = UUID.randomUUID().toString();
         var saved = ana.put("/api/places/" + id, body).json();
         assertThat(saved.get("tipOrder").asString()).isEqualTo("Peça a sopa de capeletti");
         assertThat(saved.get("priceLevel").asInt()).isEqualTo(2);
+        assertThat(saved.get("otherNotes").asString()).hasSize(2000);
         assertThat(saved.get("tripName").asString()).isEqualTo("Serra Gaúcha");
 
         body.put("tripId", otherTrip);
@@ -437,6 +439,10 @@ class ApiIntegrationTest {
         assertThat(ana.put("/api/places/" + id, body).status()).isEqualTo(400);
 
         body.put("priceLevel", 2);
+        body.put("otherNotes", "n".repeat(2001));
+        assertThat(ana.put("/api/places/" + id, body).status()).isEqualTo(400);
+
+        body.put("otherNotes", "Leve casaco\nEstacionamento grátis");
         body.put("tripId", tripId);
         body.put("updatedAt", Instant.now().plusMillis(1).toString());
         ana.put("/api/places/" + id, body);
@@ -453,6 +459,52 @@ class ApiIntegrationTest {
         var after = ana.get("/api/places/" + id).json();
         assertThat(after.get("tripId").isNull()).isTrue();
         assertThat(after.get("tipAvoid").asString()).isEqualTo("Fim de semana lota");
+        assertThat(after.get("otherNotes").asString()).isEqualTo("Leve casaco\nEstacionamento grátis");
+    }
+
+    @Test
+    void friendsTabCountsRequestsAndNewPlacesUntilSeen() {
+        var ana = loggedIn("Una");
+        var beto = loggedIn("Vera");
+        var stranger = loggedIn("Wagner");
+        assertNews(ana, 0, 0);
+        newPlace(stranger, "Não é amigo");
+        stranger.post("/api/friendships", Map.of("login", emailOf(ana)));
+        assertNews(ana, 1, 0);
+        assertNews(stranger, 0, 0); // the sender is not notified
+
+        befriend(ana, beto);
+        String first = newPlace(beto, "Primeiro");
+        newPlace(ana, "Meu");
+        assertNews(ana, 1, 1);
+        String firstAt = ana.get("/api/feed").json().get(0).get("createdAt").asString();
+        newPlace(beto, "Segundo"); // published while the feed was open: still counts
+        assertThat(ana.put("/api/feed/seen", Map.of("until", firstAt)).json().get("places").asInt()).isEqualTo(1);
+
+        var edit = place("Primeiro editado", Instant.now());
+        assertThat(beto.put("/api/places/" + first, edit).status()).isEqualTo(200);
+        assertNews(ana, 1, 1); // an edit is not a new place
+
+        // A date in the future does not hide the next places, and an older one does not bring seen places back.
+        ana.put("/api/feed/seen", Map.of("until", "2999-01-01T00:00:00Z"));
+        assertNews(ana, 1, 0);
+        ana.put("/api/feed/seen", Map.of("until", firstAt));
+        assertNews(ana, 1, 0);
+        newPlace(beto, "Terceiro");
+        assertNews(ana, 1, 1);
+
+        String request = ana.get("/api/friendships").json().get("receivedRequests").get(0).get("friendshipId").asString();
+        assertThat(ana.delete("/api/friendships/" + request).status()).isEqualTo(204);
+        assertNews(ana, 0, 1);
+
+        assertThat(ana.put("/api/feed/seen", Map.of()).status()).isEqualTo(400);
+        assertThat(new TestClient(port).get("/api/friends/news").status()).isEqualTo(401);
+    }
+
+    private void assertNews(TestClient who, int requests, int places) {
+        var news = who.get("/api/friends/news").json();
+        assertThat(news.get("requests").asInt()).isEqualTo(requests);
+        assertThat(news.get("places").asInt()).isEqualTo(places);
     }
 
     @Test

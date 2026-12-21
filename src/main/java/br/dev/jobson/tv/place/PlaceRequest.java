@@ -26,4 +26,5 @@ public record PlaceRequest(
         @Size(max = 200) String tipAvoid,
         @Min(1) @Max(4) Integer priceLevel,
         @Size(max = 100) String bestTime,
+        @Size(max = 2000) String otherNotes,
         UUID tripId) {}

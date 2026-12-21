@@ -25,7 +25,7 @@ O usuário viaja de carro várias vezes por mês e quer registrar os lugares que
 | RF12 | **Perto de mim** (20/12/2026): pelo GPS, listar os lugares meus e dos amigos num raio escolhido (5, 20, 50 ou 200 km), do mais perto para o mais longe, com atalhos para o Google Maps e o Waze. Funciona offline com a última cópia salva. |
 | RF13 | **Quero ir**: salvar lugares de amigos numa lista própria; eles ganham destaque no "Perto de mim" e podem ser filtrados. |
 | RF14 | **Guia da cidade**: escolher uma cidade e ver tudo o que eu e meus amigos marcamos lá, ordenado pela nota e separado em comer, dormir e visitar. |
-| RF15 | **Dicas curtas** no registro (opcionais): "peça", "evite", faixa de preço (1 a 4) e melhor horário. |
+| RF15 | **Dicas curtas** no registro (opcionais): "peça", "evite", faixa de preço (1 a 4), melhor horário e outras observações (até 2000 caracteres). |
 | RF16 | **Mapa dos amigos**: todos os lugares dos amigos num mapa, com filtro por amigo e por nota. |
 | RF17 | **Viagens**: agrupar lugares numa viagem (nome, ida e volta), ver o trajeto no mapa na ordem da visita; os amigos aprovados também veem. |
 | RF18 | **Recomendar para um amigo**: enviar um lugar com um recado; só para amigos que também podem ver o lugar (RF09). |
@@ -39,6 +39,7 @@ O usuário viaja de carro várias vezes por mês e quer registrar os lugares que
 | RF26 | **Convite de amizade pelo nome de usuário** (20/12/2026): o pedido de amizade aceita o nome de usuário (com ou sem `@`) ou o e-mail. A resposta é sempre a mesma, exista ou não a conta. |
 | RF27 | **Boas-vindas** (20/12/2026): uma conta nova vê, uma vez, quatro telas curtas (registrar, offline, amigos e viagens, explorar), com "Pular" sempre à mão. Terminar ou pular vale para todos os aparelhos. |
 | RF28 | **Ajuda** (20/12/2026): tela com perguntas frequentes (funcionam offline), botão para rever as boas-vindas e formulário "Fale com a gente" (dúvida, problema ou sugestão), guardado no banco. Sem internet, o rascunho fica no aparelho. |
+| RF29 | **Número no ícone Amigos** (21/12/2026): soma os pedidos de amizade recebidos e ainda não respondidos com os lugares novos publicados pelos amigos desde a última vez que o usuário abriu a aba. |
 
 ## Pontos em aberto
 - Tecnologias (frontend, backend, banco, armazenamento das fotos) e onde hospedar.

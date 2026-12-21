@@ -53,12 +53,13 @@ async function findPlace(id: string): Promise<Place | null> {
         <p class="muted">Parte da viagem <a [routerLink]="['/trip', p.tripId]">{{ p.tripName }}</a></p>
       }
       @if (p.comment) { <p class="comment">{{ p.comment }}</p> }
-      @if (p.tipOrder || p.tipAvoid || p.priceLevel || p.bestTime) {
+      @if (p.tipOrder || p.tipAvoid || p.priceLevel || p.bestTime || p.otherNotes) {
         <dl class="tips">
           @if (p.tipOrder) { <div><dt>Peça</dt><dd>{{ p.tipOrder }}</dd></div> }
           @if (p.tipAvoid) { <div><dt>Evite</dt><dd>{{ p.tipAvoid }}</dd></div> }
           @if (p.priceLevel) { <div><dt>Preço</dt><dd>{{ prices[p.priceLevel] }}</dd></div> }
           @if (p.bestTime) { <div><dt>Melhor horário</dt><dd>{{ p.bestTime }}</dd></div> }
+          @if (p.otherNotes) { <div class="stacked"><dt>Outras observações</dt><dd>{{ p.otherNotes }}</dd></div> }
         </dl>
       }
       <div class="map" #mapArea></div>
