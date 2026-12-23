@@ -301,3 +301,81 @@ export function pointAt(plan: RoutePlan, km: number): LatLon {
   }
   return line[line.length - 1];
 }
+
+/**
+ * Reads a number typed with a comma or a dot as the decimal mark ("6,29", "6.29", " 6 ").
+ * Anything that is not a plain number gives 0, so a half-typed value never breaks a sum.
+ */
+export function parseDecimal(text: string): number {
+  const clean = text.trim().replace(',', '.');
+  if (!/^\d*\.?\d*$/.test(clean)) return 0;
+  const value = Number(clean);
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** The stretch of road between the last stop and the next one, and how much of it is behind. */
+export interface LegProgress {
+  /** Index of the stop the leg leaves from, or -1 when it starts where the driver started. */
+  fromIndex: number;
+  startKm: number;
+  endKm: number;
+  /** 0 at the start of the leg, 1 at the next stop. */
+  ratio: number;
+}
+
+/**
+ * Progress on the current leg. On the route it is measured along the road from the previous stop; off the route,
+ * or before the first stop, it compares the straight-line distance left with the longest one seen (`baseKm`).
+ */
+export function legProgress(plan: RoutePlan, nextIndex: number, alongKm: number, onRoute: boolean, remainingKm: number, baseKm: number): LegProgress {
+  if (onRoute && nextIndex > 0 && plan.stopsAlong.length > nextIndex) {
+    const startKm = plan.stopsAlong[nextIndex - 1];
+    const endKm = plan.stopsAlong[nextIndex];
+    const length = endKm - startKm;
+    return { fromIndex: nextIndex - 1, startKm, endKm, ratio: length > 0 ? clamp01((alongKm - startKm) / length) : 1 };
+  }
+  const base = Math.max(baseKm, remainingKm);
+  return { fromIndex: -1, startKm: 0, endKm: base, ratio: base > 0 ? clamp01(1 - remainingKm / base) : 0 };
+}
+
+/** A friend's or "Quero ir" place on the current leg, placed at its share of the leg. */
+export interface LegMark { item: AlongPlace; ratio: number; passed: boolean; }
+
+/**
+ * The places on the leg, in road order. Marks closer than `minGap` (share of the leg) to the one before are left out,
+ * so their names never sit on top of each other; at most `max` marks.
+ */
+export function legMarks(along: AlongPlace[], leg: LegProgress, alongKm: number, minGap = 0.08, max = 5): LegMark[] {
+  const length = leg.endKm - leg.startKm;
+  if (leg.fromIndex < 0 || length <= 0) return [];
+  const marks: LegMark[] = [];
+  for (const a of along) {
+    if (a.alongKm <= leg.startKm || a.alongKm >= leg.endKm) continue;
+    const ratio = (a.alongKm - leg.startKm) / length;
+    const last = marks.at(-1);
+    if (last && ratio - last.ratio < minGap) continue;
+    marks.push({ item: a, ratio, passed: a.alongKm < alongKm });
+    if (marks.length === max) break;
+  }
+  return marks;
+}
+
+/** Km/h between two readings; 0 when the time is too short to tell. */
+export function speedKmh(fromKm: number, toKm: number, seconds: number): number {
+  return seconds >= 0.5 ? Math.abs(toKm - fromKm) / (seconds / 3600) : 0;
+}
+
+/**
+ * How fast the lane marks scroll, by speed band: seconds per dash, or null when standing still.
+ * Few bands, so the animation is not restarted at every reading.
+ */
+export function dashSeconds(kmh: number): number | null {
+  if (kmh < 3) return null;
+  if (kmh < 40) return 1.2;
+  if (kmh < 90) return 0.7;
+  return 0.45;
+}
+
+function clamp01(n: number): number {
+  return Math.min(1, Math.max(0, n));
+}

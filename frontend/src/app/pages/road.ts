@@ -1,15 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ExploreService, distanceKm } from '../core/explore.service';
-import { L, createMap } from '../core/map';
 import { Place, Trip, TripStop } from '../core/models';
 import {
-  AlongPlace, alongRoute, appleMapsTo, buildPlan, formatKm, formatMinutes, googleRoute, minutesAhead, pointAt, project, wazeTo,
+  AlongPlace, alongRoute, appleMapsTo, buildPlan, dashSeconds, formatKm, formatMinutes, googleRoute, legMarks, legProgress,
+  minutesAhead, pointAt, project, speedKmh, wazeTo,
 } from '../core/route';
 import { TripsService } from '../core/trips.service';
 import { Icon } from '../shared/icon';
 
-interface Fix { lat: number; lon: number; accuracy: number; }
+interface Fix { lat: number; lon: number; accuracy: number; speed?: number | null; }
 
 /** A friend's place is announced this far ahead on the road, if it is at most ALERT_OFF_KM from it. */
 const ALERT_AHEAD_KM = 3;
@@ -25,9 +25,9 @@ const VOICE_KEY = 'road-voice';
 const SIMULATED_KM_PER_TICK = 0.4;
 
 /**
- * Road mode: the map follows the phone, with the next stop, the distance and time left, and a spoken heads-up
- * before friends' places on the way. No turn-by-turn: that is what Waze or Google Maps are for. The position never
- * leaves the phone.
+ * Road mode: the stretch to the next stop drawn as a straight road that fills as the phone moves, with the distance
+ * and time left and a spoken heads-up before friends' places on the way. No map and no turn-by-turn: that is what
+ * Waze or Google Maps are for. The position never leaves the phone.
  */
 @Component({
   selector: 'app-road',
@@ -35,7 +35,6 @@ const SIMULATED_KM_PER_TICK = 0.4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="road">
-      <div class="road-map" #mapArea></div>
       @if (trip(); as t) {
         <header class="road-top">
           <div class="road-bar">
@@ -61,6 +60,37 @@ const SIMULATED_KM_PER_TICK = 0.4;
           }
         </header>
 
+        @if (next(); as n) {
+          <section class="road-strip" [class.moving]="!!dash()" [class.waiting]="!fix()" [class.reached]="!!arrivedAt()"
+                   [style.--p]="leg().ratio" [style.--dash]="(dash() ?? 1) + 's'"
+                   role="progressbar" aria-label="Caminho até a próxima parada"
+                   aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percent()" [attr.aria-valuetext]="percent() + '% do trecho'">
+            <div class="strip-end to">
+              <span class="stop-dot">{{ n.index + 1 }}</span>
+              <span class="strip-name">{{ n.stop.name }}</span>
+            </div>
+            <div class="strip-track">
+              <div class="strip-lane" aria-hidden="true"><span class="strip-dash"></span><span class="strip-done"></span></div>
+              @for (m of marks(); track m.item.place.id) {
+                <a class="strip-mark" [class.passed]="m.passed" [class.near]="nearCar(m.ratio)" [class.alerting]="alertShown()?.place?.id === m.item.place.id"
+                   [style.bottom.%]="m.ratio * 100" [routerLink]="['/place', m.item.place.id]">
+                  <span class="strip-pin" aria-hidden="true"></span><span class="strip-mark-name">{{ m.item.place.name }}</span>
+                </a>
+              }
+              <div class="strip-rider" aria-hidden="true"><span class="strip-car"></span><span class="strip-me">{{ arrivedAt() ? 'Chegou' : 'Você · ' + percent() + '%' }}</span></div>
+            </div>
+            <div class="strip-end from">
+              @if (leg().fromIndex >= 0) {
+                <span class="stop-dot done">{{ leg().fromIndex + 1 }}</span>
+                <span class="strip-name">{{ t.stops![leg().fromIndex].name }}</span>
+              } @else {
+                <span class="stop-dot done" aria-hidden="true"></span><span class="strip-name">De onde você saiu</span>
+              }
+            </div>
+            <p class="strip-total">Parada {{ n.index + 1 }} de {{ t.stops!.length }}@if (fix() && !offRoute()) { · {{ km(totalLeftKm()) }} até o fim do roteiro }</p>
+          </section>
+        }
+
         @if (arrivedAt(); as a) {
           <div class="road-card" role="status">
             <p><strong>Você chegou em {{ a.name }}.</strong></p>
@@ -81,7 +111,6 @@ const SIMULATED_KM_PER_TICK = 0.4;
             <a class="button" [href]="waze(n.stop)" target="_blank" rel="noopener">Waze</a>
             <a class="button secondary" [href]="google(n.stop)" target="_blank" rel="noopener">Google Maps</a>
             @if (apple) { <a class="button secondary" [href]="appleMaps(n.stop)" target="_blank" rel="noopener">Mapas</a> }
-            @if (!following()) { <button type="button" class="button secondary" (click)="follow()"><app-icon name="GPS" />Centralizar</button> }
           </footer>
         }
 
@@ -89,7 +118,7 @@ const SIMULATED_KM_PER_TICK = 0.4;
           <div class="road-start">
             <div class="road-start-box">
               <h1>Modo estrada</h1>
-              <p>O mapa segue você até a próxima parada e avisa, por voz, quando um lugar dos seus amigos estiver a {{ alertKm }} km.</p>
+              <p>Uma estrada mostra quanto do caminho até a próxima parada já ficou para trás, e uma voz avisa quando um lugar dos seus amigos estiver a {{ alertKm }} km.</p>
               <p class="muted small">A tela fica acesa enquanto este modo estiver aberto. Sua posição não sai do celular. Para as curvas, use o Waze ou o Google Maps.</p>
               <button type="button" class="button wide" (click)="start()">Começar</button>
               <a class="button secondary wide" [routerLink]="['/trip', t.id]">Voltar</a>
@@ -119,7 +148,6 @@ export class RoadPage {
   protected readonly fix = signal<Fix | null>(null);
   protected readonly gpsMessage = signal('Procurando o sinal do GPS…');
   protected readonly voice = signal(readVoice());
-  protected readonly following = signal(true);
   protected readonly alert = signal<AlongPlace | null>(null);
   /** The heads-up, while the place is still ahead (or just reached). */
   protected readonly alertShown = computed(() => {
@@ -185,9 +213,25 @@ export class RoadPage {
     return `${formatMinutes(minutes)} · chega ${eta.getHours()}:${String(eta.getMinutes()).padStart(2, '0')}`;
   });
 
-  private readonly mapArea = viewChild<ElementRef<HTMLElement>>('mapArea');
-  private map?: L.Map;
-  private me?: L.CircleMarker;
+  /** Longest straight-line distance seen to each stop: the length of the leg when there is no road to measure. */
+  private readonly baseKm = signal<Record<string, number>>({});
+  private readonly onRoute = computed(() => this.plan().line.length > 1 && !this.offRoute());
+
+  protected readonly leg = computed(() => {
+    const n = this.next();
+    if (!n || !this.fix()) return { fromIndex: n && n.index > 0 ? n.index - 1 : -1, startKm: 0, endKm: 0, ratio: 0 };
+    const leg = legProgress(this.plan(), n.index, this.progress().alongKm, this.onRoute(), this.remainingKm(), this.baseKm()[n.stop.id] ?? 0);
+    return this.arrivedAt() ? { ...leg, ratio: 1 } : leg; // within the arrival radius the road is full
+  });
+  protected readonly percent = computed(() => Math.round(this.leg().ratio * 100));
+  protected readonly marks = computed(() => legMarks(this.along(), this.leg(), this.progress().alongKm));
+  protected readonly totalLeftKm = computed(() => Math.max(0, (this.plan().along.at(-1) ?? 0) - this.progress().alongKm));
+
+  private readonly speed = signal(0);
+  private lastReading?: { km: number; at: number };
+  /** Seconds per lane dash while moving, null when standing still or waiting at a stop. */
+  protected readonly dash = computed(() => (this.arrivedAt() || !this.fix() ? null : dashSeconds(this.speed())));
+
   private watchId?: number;
   private simTimer?: ReturnType<typeof setInterval>;
   private alertTimer?: ReturnType<typeof setTimeout>;
@@ -196,30 +240,28 @@ export class RoadPage {
 
   constructor() {
     effect(() => { this.load(this.id()); });
-    afterRenderEffect(() => {
-      const area = this.mapArea()?.nativeElement;
-      const t = this.trip();
-      if (!area || !t) return;
-      this.map?.remove();
-      const plan = this.plan();
-      const map = createMap(area, { zoomControl: false });
-      if (plan.line.length > 1) {
-        L.polyline(plan.line, { color: '#1c1c1e', weight: 7, opacity: 0.85, dashArray: plan.estimated ? '2 12' : undefined, lineCap: 'round' }).addTo(map);
+    // Speed from the distance driven between readings, and the straight-line length of the leg.
+    effect(() => {
+      const f = this.fix();
+      if (!f) return;
+      const km = this.progress().alongKm;
+      const now = Date.now();
+      const last = this.lastReading;
+      if (last) {
+        const seconds = (now - last.at) / 1000;
+        if (seconds >= 0.5) {
+          this.speed.set(this.onRoute() ? speedKmh(last.km, km, seconds) : (f.speed ?? 0) * 3.6);
+          this.lastReading = { km, at: now };
+        }
+      } else {
+        this.lastReading = { km, at: now };
       }
-      (t.stops ?? []).forEach((s, i) => L.marker([s.latitude, s.longitude], {
-        title: `${i + 1}. ${s.name}`,
-        icon: L.divIcon({ className: s.visitedPlaceId ? 'stop-pin visited' : 'stop-pin', html: String(i + 1), iconSize: [28, 28] }),
-      }).addTo(map));
-      this.along().forEach((a) => L.circleMarker([a.place.latitude, a.place.longitude], { radius: 6, color: '#ffffff', weight: 2, fillColor: '#1c1c1e', fillOpacity: 1 })
-        .bindTooltip(a.place.name).addTo(map));
-      if (plan.line.length > 1) map.fitBounds(L.latLngBounds(plan.line).pad(0.1));
-      else if (plan.line.length === 1) map.setView(plan.line[0], 13);
-      map.on('dragstart', () => this.following.set(false));
-      this.me = undefined;
-      this.map = map;
-      untracked(() => this.draw()); // the map is built once; each GPS fix only moves the marker
+      const n = this.next();
+      if (!n) return;
+      const left = this.remainingKm();
+      const base = this.baseKm();
+      if (left > (base[n.stop.id] ?? 0)) this.baseKm.set({ ...base, [n.stop.id]: left });
     });
-    effect(() => { this.fix(); this.draw(); });
     // A friend's place coming up on the road: shown and spoken once.
     effect(() => {
       if (!this.fix() || !this.started()) return;
@@ -258,7 +300,7 @@ export class RoadPage {
     if (this.simulate()) { this.startSimulation(); return; }
     if (!('geolocation' in navigator)) { this.gpsMessage.set('Este aparelho não oferece localização.'); return; }
     this.watchId = navigator.geolocation.watchPosition(
-      (p) => this.fix.set({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
+      (p) => this.fix.set({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy, speed: p.coords.speed }),
       (e) => this.gpsMessage.set(e.code === 1
         ? 'Permissão de localização negada. Libere nas configurações do navegador.'
         : 'Sem sinal do GPS agora. Tentando de novo…'),
@@ -281,11 +323,6 @@ export class RoadPage {
     this.simTimer = setInterval(tick, 1000);
   }
 
-  protected follow(): void {
-    this.following.set(true);
-    this.draw();
-  }
-
   protected skip(stop: TripStop): void {
     this.skipped.update((s) => new Set(s).add(stop.id));
   }
@@ -295,17 +332,6 @@ export class RoadPage {
     this.voice.set(on);
     try { localStorage.setItem(VOICE_KEY, on ? '1' : '0'); } catch { /* private mode */ }
     if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
-  }
-
-  private draw(): void {
-    const f = this.fix();
-    if (!this.map || !f) return;
-    if (!this.me) {
-      this.me = L.circleMarker([f.lat, f.lon], { radius: 9, color: '#ffffff', weight: 3, fillColor: '#000000', fillOpacity: 1 }).addTo(this.map);
-    } else {
-      this.me.setLatLng([f.lat, f.lon]);
-    }
-    if (this.following()) this.map.setView([f.lat, f.lon], Math.max(this.map.getZoom(), 13), { animate: false });
   }
 
   private speak(text: string): void {
@@ -327,7 +353,11 @@ export class RoadPage {
     this.wakeLock?.release().catch(() => undefined);
     document.removeEventListener('visibilitychange', this.onVisible);
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    this.map?.remove();
+  }
+
+  /** A place this close to the car hides its name, so it does not sit under the "Você" label. */
+  protected nearCar(ratio: number): boolean {
+    return Math.abs(ratio - this.leg().ratio) < 0.07;
   }
 
   protected km = formatKm;

@@ -6,7 +6,7 @@ import { localToday } from '../core/format';
 import { L, createMap } from '../core/map';
 import { Trip, TripStop } from '../core/models';
 import {
-  FuelSettings, LONG_DAY_MINUTES, appleMapsTo, buildPlan, dayLabel, dayTotals, formatKm, formatMinutes, fuelCost,
+  FuelSettings, LONG_DAY_MINUTES, parseDecimal, appleMapsTo, buildPlan, dayLabel, dayTotals, formatKm, formatMinutes, fuelCost,
   googleLinks, googleRoute, money, tripDays, tripPhase, wazeTo,
 } from '../core/route';
 import { TripsService } from '../core/trips.service';
@@ -128,11 +128,11 @@ let routeBlockedMessage = '';
             <summary>Combustível: {{ fuelSummary() }}</summary>
             <div class="three-fields">
               <div class="field"><label for="fuel-km">Km por litro</label>
-                <input id="fuel-km" name="km" type="number" inputmode="decimal" min="1" max="60" step="0.1" [ngModel]="fuel().kmPerLiter" (ngModelChange)="setFuel('kmPerLiter', $event)" /></div>
+                <input id="fuel-km" name="km" type="text" inputmode="decimal" autocomplete="off" maxlength="5" [value]="fuelText().kmPerLiter" (input)="setFuel('kmPerLiter', $event)" /></div>
               <div class="field"><label for="fuel-price">Preço do litro</label>
-                <input id="fuel-price" name="price" type="number" inputmode="decimal" min="0" max="50" step="0.01" [ngModel]="fuel().pricePerLiter" (ngModelChange)="setFuel('pricePerLiter', $event)" /></div>
+                <input id="fuel-price" name="price" type="text" inputmode="decimal" autocomplete="off" maxlength="6" [value]="fuelText().pricePerLiter" (input)="setFuel('pricePerLiter', $event)" /></div>
               <div class="field"><label for="fuel-people">Dividir por</label>
-                <input id="fuel-people" name="people" type="number" inputmode="numeric" min="1" max="20" step="1" [ngModel]="fuel().people" (ngModelChange)="setFuel('people', $event)" /></div>
+                <input id="fuel-people" name="people" type="text" inputmode="numeric" autocomplete="off" maxlength="2" [value]="fuelText().people" (input)="setFuel('people', $event)" /></div>
             </div>
             <small class="muted">Ida só, pela distância do roteiro. Os valores ficam neste aparelho.</small>
           </details>
@@ -167,6 +167,12 @@ export class TripPlanner {
   protected readonly routing = signal(false);
   private readonly routeError = signal('');
   protected readonly fuel = signal<FuelSettings>(readFuel());
+  /** What is typed in each fuel field, kept apart so "6," stays on screen while the number is 6. */
+  protected readonly fuelText = signal<Record<keyof FuelSettings, string>>({
+    kmPerLiter: decimalText(this.fuel().kmPerLiter),
+    pricePerLiter: decimalText(this.fuel().pricePerLiter),
+    people: String(this.fuel().people),
+  });
   protected readonly longDay = LONG_DAY_MINUTES;
   protected readonly apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   protected editName = '';
@@ -321,8 +327,10 @@ export class TripPlanner {
     }
   }
 
-  protected setFuel(key: keyof FuelSettings, value: number | string | null): void {
-    const next = { ...this.fuel(), [key]: Number(value) || 0 };
+  protected setFuel(key: keyof FuelSettings, event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    this.fuelText.update((t) => ({ ...t, [key]: text }));
+    const next = { ...this.fuel(), [key]: parseDecimal(text) };
     this.fuel.set(next);
     try { localStorage.setItem(FUEL_KEY, JSON.stringify(next)); } catch { /* private mode: keep it in memory */ }
   }
@@ -333,6 +341,11 @@ export class TripPlanner {
   protected waze = wazeTo;
   protected appleMaps = appleMapsTo;
   protected google = (s: TripStop) => googleRoute(s);
+}
+
+/** Shows a stored number the Brazilian way (6.29 → "6,29"); zero shows as an empty field. */
+function decimalText(value: number): string {
+  return value ? String(value).replace('.', ',') : '';
 }
 
 function readFuel(): FuelSettings {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { TripStop } from './models';
 import {
+  dashSeconds, legMarks, legProgress, parseDecimal, speedKmh,
   addDays, alongRoute, appleMapsTo, buildPlan, dayLabel, dayTotals, decodePolyline, formatKm, formatMinutes, fuelCost,
   googleLinks, googleRoute, insertIndex, minutesAhead, money, pointAt, project, tripDays, tripPhase, wazeTo,
 } from './route';
+import type { RoutePlan } from './route';
 import { place } from '../../testing/helpers';
 
 const stop = (id: string, latitude: number, longitude: number, day: string | null = null, extra: Partial<TripStop> = {}): TripStop =>
@@ -148,5 +150,51 @@ describe('formats, links and fuel', () => {
     expect(fuelCost(120, { kmPerLiter: 12, pricePerLiter: 6, people: 0 })!.each).toBe(60);
     expect(fuelCost(120, { kmPerLiter: 0, pricePerLiter: 6, people: 1 })).toBeNull();
   });
+
+  it('reads decimals typed with a comma or a dot', () => {
+    expect(parseDecimal('6,29')).toBe(6.29);
+    expect(parseDecimal('6.29')).toBe(6.29);
+    expect(parseDecimal(' 17 ')).toBe(17);
+    expect(parseDecimal('6,')).toBe(6);
+    expect(parseDecimal(',5')).toBe(0.5);
+    expect(parseDecimal('')).toBe(0);
+    expect(parseDecimal('6,2,9')).toBe(0);
+    expect(parseDecimal('abc')).toBe(0);
+  });
 });
 
+describe('road mode progress', () => {
+  const plan = { line: [], legs: [], estimated: false, along: [], stopsAlong: [0, 40, 100] } as unknown as RoutePlan;
+  const near = (name: string, alongKm: number) => ({ place: place({ name }), alongKm, offKm: 0.5 });
+
+  it('measures the leg along the road from the previous stop', () => {
+    expect(legProgress(plan, 2, 70, true, 30, 0)).toEqual({ fromIndex: 1, startKm: 40, endKm: 100, ratio: 0.5 });
+    expect(legProgress(plan, 1, -5, true, 45, 0).ratio).toBe(0);
+    expect(legProgress(plan, 1, 50, true, 0, 0).ratio).toBe(1);
+  });
+
+  it('falls back to the straight line before the first stop or off the route', () => {
+    expect(legProgress(plan, 0, 0, true, 3, 12)).toEqual({ fromIndex: -1, startKm: 0, endKm: 12, ratio: 0.75 });
+    expect(legProgress(plan, 2, 70, false, 8, 0).ratio).toBe(0);
+    expect(legProgress(plan, 2, 70, false, 0, 0).ratio).toBe(0);
+  });
+
+  it('places friends on the leg and keeps their names apart', () => {
+    const leg = legProgress(plan, 2, 55, true, 45, 0);
+    const marks = legMarks([near('Antes', 30), near('A', 46), near('B', 48), near('C', 70), near('Depois', 120)], leg, 55);
+    expect(marks.map((m) => m.item.place.name)).toEqual(['A', 'C']);
+    expect(marks[0]).toMatchObject({ ratio: 0.1, passed: true });
+    expect(marks[1].passed).toBe(false);
+    expect(legMarks([near('A', 46)], legProgress(plan, 0, 0, true, 3, 3), 0)).toEqual([]);
+    expect(legMarks([near('A', 45), near('B', 55), near('C', 65)], leg, 0, 0.01, 2)).toHaveLength(2);
+  });
+
+  it('reads the speed and picks a lane speed band', () => {
+    expect(speedKmh(10, 11, 36)).toBeCloseTo(100);
+    expect(speedKmh(10, 11, 0.2)).toBe(0);
+    expect(dashSeconds(1)).toBeNull();
+    expect(dashSeconds(30)).toBe(1.2);
+    expect(dashSeconds(80)).toBe(0.7);
+    expect(dashSeconds(110)).toBe(0.45);
+  });
+});

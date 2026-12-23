@@ -42,6 +42,8 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 24 | Navegação, parte 1: abrir cada trecho no Waze, Google Maps ou Mapas da Apple (RF38) | ✅ local (23/12/2026) |
 | 25 | Navegação, parte 2: "Modo estrada" no app (posição no mapa, próxima parada, avisos de lugares de amigos, "Cheguei") (RF39) | ✅ local (23/12/2026) |
 | 26 | Navegação, parte 3 (opcional): instruções de curva por voz e recálculo de rota | ⏸️ adiada pelo usuário (23/12/2026), decidir depois de usar na estrada |
+| 27 | Modo estrada: trocar o mapa por uma estrada de progresso animada (RF39) | ✅ local (23/12/2026) |
+| 28 | Estudo: progresso na Dynamic Island do iPhone | ✅ estudo em `docs/estudos/dynamic-island.md`; implementação só se o usuário decidir (exige app nativo) |
 
 ## Planejador de viagens e navegação (proposta de 23/12/2026; tarefas 22–25 aprovadas e feitas no mesmo dia, 26 adiada)
 

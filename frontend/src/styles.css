@@ -671,13 +671,13 @@ a.day-link { display: inline-flex; align-items: center; min-height: 44px; }
 .stop-pin.visited { background: #8e8e93; }
 
 /* ---------- Road mode ---------- */
-.road { position: fixed; inset: 0; z-index: 1050; display: grid; background: var(--bg); color: var(--fg); }
-.road-map { position: absolute; inset: 0; z-index: 0; background: var(--surface); }
-.road-top {
-  position: relative; z-index: 1; align-self: start; display: grid; gap: 0.1rem;
-  padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 1rem; background: var(--bg);
-  border-radius: 0 0 var(--radius) var(--radius); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+.road {
+  /* clip, not hidden: the moving road layers reach past the screen and must not make it scroll */
+  position: fixed; inset: 0; z-index: 1050; display: flex; flex-direction: column; overflow: hidden; overflow: clip;
+  background: var(--bg); color: var(--fg);
 }
+.road > * { width: 100%; max-width: 600px; margin-inline: auto; }
+.road-top { display: grid; gap: 0.1rem; padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem; }
 .road-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 0.5rem; }
 .road-icon {
   display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
@@ -694,10 +694,10 @@ a.day-link { display: inline-flex; align-items: center; min-height: 44px; }
 .road-wait, .road-off { margin: 0.35rem 0 0; font-size: var(--t-sm); font-weight: 600; }
 .road-off { color: var(--muted); }
 .road-card {
-  position: absolute; z-index: 2; left: 1rem; right: 1rem; bottom: calc(5.5rem + env(safe-area-inset-bottom));
-  display: grid; gap: 0.25rem; max-width: 568px; margin: 0 auto; padding: 1rem; border-radius: var(--radius);
+  display: grid; gap: 0.25rem; width: auto; max-width: 568px; margin: 0 1rem; padding: 1rem; border-radius: var(--radius);
   background: var(--fg); color: var(--bg);
 }
+@media (min-width: 600px) { .road-card { margin-inline: auto; width: 100%; } }
 .road-card p { margin: 0; overflow-wrap: anywhere; }
 .road-card a { color: var(--bg); }
 .road-card .muted { color: var(--bg); opacity: 0.7; }
@@ -705,8 +705,70 @@ a.day-link { display: inline-flex; align-items: center; min-height: 44px; }
 .road-card .button { background: var(--bg); color: var(--fg); }
 .road-card .button.secondary { background: transparent; color: var(--bg); box-shadow: inset 0 0 0 2px var(--bg); }
 .road-bottom {
-  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
   padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+/* The road strip: the leg to the next stop as a straight road, bottom (last stop) to top (next stop).
+   --p (0..1) is how much of it is behind; --dash is how fast the lane marks run. Only transforms move. */
+.road-strip {
+  --lane-c: 22px; --lane-w: 44px; --ease-gps: 1100ms linear; /* --lane-c: centre of the lane from the content edge */
+  flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(120px, 1fr) auto auto; gap: 0.5rem;
+  padding: 0.75rem 1rem 0.75rem;
+}
+.strip-end { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.strip-end .stop-dot {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-left: calc(var(--lane-c) - 18px);
+  border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 800; font-size: var(--t-sm); font-variant-numeric: tabular-nums;
+}
+.strip-end .stop-dot.done { background: var(--surface-2); color: var(--muted); }
+.strip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.strip-end.from .strip-name { color: var(--muted); font-weight: 600; font-size: var(--t-sm); }
+.strip-track { position: relative; min-height: 0; }
+.strip-lane, .strip-rider { position: absolute; top: 0; bottom: 0; left: calc(var(--lane-c) - var(--lane-w) / 2); width: var(--lane-w); }
+.strip-lane { overflow: hidden; border-radius: 12px; background: var(--fg); }
+.strip-dash {
+  position: absolute; left: calc(50% - 2px); top: -40px; bottom: 0; width: 4px;
+  background: repeating-linear-gradient(to bottom, var(--bg) 0 18px, transparent 18px 40px);
+  animation: strip-dash var(--dash, 1s) linear infinite paused;
+}
+.road-strip.moving .strip-dash { animation-play-state: running; }
+.strip-done, .strip-rider { transform: translateY(calc((1 - var(--p, 0)) * 100%)); transition: transform var(--ease-gps); }
+.strip-done { position: absolute; inset: 0; background: var(--bg); opacity: 0.6; }
+.strip-rider { pointer-events: none; }
+.strip-car {
+  position: absolute; top: 0; left: 50%; width: 30px; height: 30px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--bg); box-shadow: inset 0 0 0 6px var(--fg), 0 0 0 3px var(--bg); transition: opacity 300ms;
+}
+.strip-me {
+  position: absolute; top: 0; left: calc(100% + 10px); transform: translateY(-50%); white-space: nowrap;
+  padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--fg); color: var(--bg);
+  font-size: var(--t-xs); font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.road-strip.waiting .strip-car, .road-strip.waiting .strip-me { opacity: 0; }
+.strip-mark {
+  position: absolute; left: calc(var(--lane-c) + var(--lane-w) / 2 + 8px); right: 0; display: flex; align-items: center; gap: 0.5rem;
+  min-height: 32px; transform: translateY(50%); color: var(--fg); text-decoration: none; font-size: var(--t-sm); font-weight: 600;
+}
+.strip-pin { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 3px var(--bg); }
+.strip-mark-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-mark.passed { color: var(--muted); }
+.strip-mark.near .strip-mark-name { visibility: hidden; }
+.strip-mark.passed .strip-pin { background: var(--muted); }
+.strip-mark.alerting { font-weight: 800; }
+.strip-mark.alerting .strip-pin { width: 16px; height: 16px; }
+.strip-total { margin: 0; color: var(--muted); font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+@keyframes strip-dash { to { transform: translateY(40px); } }
+@keyframes strip-pop { 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes strip-ping { from { transform: scale(1); opacity: 0.5; } to { transform: scale(2.6); opacity: 0; } }
+.road-strip.reached .strip-end.to .stop-dot { animation: strip-pop 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 1; }
+.strip-mark.alerting .strip-pin { position: relative; }
+.strip-mark.alerting .strip-pin::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--fg); animation: strip-ping 1.6s ease-out 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip-dash, .road-strip.reached .strip-end.to .stop-dot, .strip-mark.alerting .strip-pin::after { animation: none; }
+  .strip-done, .strip-rider { transition: none; }
 }
 .road-start { position: absolute; inset: 0; z-index: 3; display: grid; place-items: end center; padding: 1rem; background: rgba(0, 0, 0, 0.55); }
 .road-start-box {
