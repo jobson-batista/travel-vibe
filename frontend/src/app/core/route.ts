@@ -301,3 +301,14 @@ export function pointAt(plan: RoutePlan, km: number): LatLon {
   }
   return line[line.length - 1];
 }
+
+/**
+ * Reads a number typed with a comma or a dot as the decimal mark ("6,29", "6.29", " 6 ").
+ * Anything that is not a plain number gives 0, so a half-typed value never breaks a sum.
+ */
+export function parseDecimal(text: string): number {
+  const clean = text.trim().replace(',', '.');
+  if (!/^\d*\.?\d*$/.test(clean)) return 0;
+  const value = Number(clean);
+  return Number.isFinite(value) ? value : 0;
+}

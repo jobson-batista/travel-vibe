@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TripStop } from './models';
 import {
+  parseDecimal,
   addDays, alongRoute, appleMapsTo, buildPlan, dayLabel, dayTotals, decodePolyline, formatKm, formatMinutes, fuelCost,
   googleLinks, googleRoute, insertIndex, minutesAhead, money, pointAt, project, tripDays, tripPhase, wazeTo,
 } from './route';
@@ -148,5 +149,15 @@ describe('formats, links and fuel', () => {
     expect(fuelCost(120, { kmPerLiter: 12, pricePerLiter: 6, people: 0 })!.each).toBe(60);
     expect(fuelCost(120, { kmPerLiter: 0, pricePerLiter: 6, people: 1 })).toBeNull();
   });
-});
 
+  it('reads decimals typed with a comma or a dot', () => {
+    expect(parseDecimal('6,29')).toBe(6.29);
+    expect(parseDecimal('6.29')).toBe(6.29);
+    expect(parseDecimal(' 17 ')).toBe(17);
+    expect(parseDecimal('6,')).toBe(6);
+    expect(parseDecimal(',5')).toBe(0.5);
+    expect(parseDecimal('')).toBe(0);
+    expect(parseDecimal('6,2,9')).toBe(0);
+    expect(parseDecimal('abc')).toBe(0);
+  });
+});
