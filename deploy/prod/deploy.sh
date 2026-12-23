@@ -26,12 +26,13 @@ optional_param() {
 }
 
 write_env() {
-  local password push_public push_private
+  local password push_public push_private ors_key
   password=$(param /travel-vibe/db-password)
   push_public=$(optional_param /travel-vibe/push-public-key)
   push_private=$(optional_param /travel-vibe/push-private-key)
-  printf 'TRAVEL_IMAGE=%s:%s\nTRAVEL_DB_PASSWORD=%s\nTRAVEL_PUSH_PUBLIC_KEY=%s\nTRAVEL_PUSH_PRIVATE_KEY=%s\n' \
-    "$TRAVEL_REPOSITORY" "$1" "$password" "$push_public" "$push_private" > .env
+  ors_key=$(optional_param /travel-vibe/ors-api-key)
+  printf 'TRAVEL_IMAGE=%s:%s\nTRAVEL_DB_PASSWORD=%s\nTRAVEL_PUSH_PUBLIC_KEY=%s\nTRAVEL_PUSH_PRIVATE_KEY=%s\nTRAVEL_ORS_API_KEY=%s\n' \
+    "$TRAVEL_REPOSITORY" "$1" "$password" "$push_public" "$push_private" "$ors_key" > .env
 }
 
 up() {

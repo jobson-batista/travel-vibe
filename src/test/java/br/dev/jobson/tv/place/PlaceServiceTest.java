@@ -51,8 +51,9 @@ class PlaceServiceTest {
     private final TripMemberStore tripMembers = mock(TripMemberStore.class);
     private final PlaceSocialStore social = mock(PlaceSocialStore.class);
     private final PushNotifier push = mock(PushNotifier.class);
+    private final br.dev.jobson.tv.trip.TripStopStore tripStops = mock(br.dev.jobson.tv.trip.TripStopStore.class);
     private final PlaceService service = new PlaceService(places, photos, users, friendships, storage, trips,
-            tripMembers, social, push, achievements,
+            tripMembers, tripStops, social, push, achievements,
             org.mockito.Mockito.mock(br.dev.jobson.tv.challenge.ChallengeService.class), Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final User ana = new User("ana@x.com", "Ana", "ana", "h", NOW);

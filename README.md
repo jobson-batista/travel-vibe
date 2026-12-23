@@ -153,8 +153,24 @@ aws s3 cp s3://<bucket>/backups/db/<arquivo>.dump - | docker compose exec -T db 
 | `TRAVEL_NOMINATIM_USER_AGENT` | `travel-vibe-app/0.1` | Identificação exigida pela política do Nominatim |
 | `TRAVEL_PUSH_PUBLIC_KEY` · `TRAVEL_PUSH_PRIVATE_KEY` | vazias (notificações desligadas) | Par de chaves VAPID das notificações; gere com `deploy/scripts/push-keys.sh`. A privada é segredo |
 | `TRAVEL_PUSH_SUBJECT` | `https://tv.jobson.dev.br` | Contato exigido pelos serviços de push (`mailto:` ou `https://`) |
+| `TRAVEL_ORS_API_KEY` | vazia (rota em linha reta) | Chave grátis do openrouteservice para a rota pelas estradas no roteiro da viagem. É segredo; em produção vem do SSM (`/travel-vibe/ors-api-key`) |
+| `TRAVEL_ORS_URL` · `TRAVEL_ORS_DAILY_LIMIT` | `https://api.heigit.org/openrouteservice` · `1800` | Endereço do serviço (só `https://`) e teto diário de cálculos, abaixo da cota grátis |
 
 Valores inválidos impedem o app de subir, com mensagem clara.
+
+## Dados de demonstração (planejador e Modo estrada)
+Com o app rodando (`docker compose up -d`), crie contas e dados de teste:
+
+```bash
+node deploy/local/seed-demo.mjs
+```
+
+São três contas amigas (`demo_viajante`, `demo_bia`, `demo_caio`, com e-mail `@travel.test`), lugares no litoral do Ceará e do RN e duas viagens de `demo_viajante`: "Litoral leste: Fortaleza → Natal" (planejada, daqui a 20 dias) e "Hoje: Cumbuco e Lagoinha" (na estrada hoje). A senha é gerada na primeira vez e fica em `deploy/local/demo-accounts.local.txt` (fora do Git). Rodar de novo atualiza os mesmos dados.
+
+- `--friend SEU_USUARIO`: Bia e Caio também mandam pedido de amizade para a sua conta, para ver os lugares deles no "No caminho" das suas viagens.
+- `--remove`: apaga as contas de demonstração e tudo o que elas criaram.
+
+Para testar o Modo estrada em casa, abra a viagem de hoje, toque em **Modo estrada** e em **Ver uma simulação do trajeto**: o ponto anda pela rota, avisa os lugares dos amigos e para em cada parada.
 
 ## Testar no celular
 GPS, câmera, instalação e modo offline (service worker) só funcionam em **HTTPS** (ou em `localhost`). Pelo IP da rede local (`http://192.168…`) o app abre, mas sem esses recursos. Para testar no celular antes do deploy, use um túnel HTTPS para a porta 8080 e rode com `TRAVEL_COOKIE_SECURE=true`.

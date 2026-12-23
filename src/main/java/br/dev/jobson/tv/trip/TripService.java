@@ -48,12 +48,15 @@ public class TripService {
     private final PlaceService placeService;
     private final FriendshipService friendships;
     private final UserRepository users;
+    private final TripStopStore stops;
     private final Clock clock;
 
     public TripService(TripRepository trips, TripMemberStore members, PlaceRepository places,
-                       PlaceService placeService, FriendshipService friendships, UserRepository users, Clock clock) {
+                       PlaceService placeService, FriendshipService friendships, UserRepository users,
+                       TripStopStore stops, Clock clock) {
         this.trips = trips;
         this.members = members;
+        this.stops = stops;
         this.places = places;
         this.placeService = placeService;
         this.friendships = friendships;
@@ -90,9 +93,21 @@ public class TripService {
         if (!visible) {
             throw new NotFoundException();
         }
+        java.util.function.Predicate<UUID> canOpen = owner -> owner != null
+                && (owner.equals(me) || myFriends.contains(owner));
         List<Place> list = places.findByTripIdOrderByVisitedOnAscCreatedAtAsc(id).stream()
-                .filter(p -> p.getUserId().equals(me) || myFriends.contains(p.getUserId()))
+                .filter(p -> canOpen.test(p.getUserId()))
                 .toList();
+        List<TripStopStore.StopRow> stopRows = stops.stops(id);
+        List<TripResponse.Stop> stopList = stopRows.stream().map(s -> new TripResponse.Stop(s.id().toString(),
+                s.day(), s.name(), s.latitude(), s.longitude(), s.note(),
+                canOpen.test(s.sourceOwnerId()) ? s.sourcePlaceId().toString() : null,
+                canOpen.test(s.visitedOwnerId()) ? s.visitedPlaceId().toString() : null)).toList();
+        String hash = stopsHash(stopRows);
+        TripResponse.Route route = stopRows.size() < 2 ? null : stops.route(id)
+                .filter(r -> r.stopsHash().equals(hash))
+                .map(r -> new TripResponse.Route(r.geometry(), r.legMeters(), r.legSeconds(), r.computedAt()))
+                .orElse(null);
         List<PlaceResponse> described = placeService.describe(list, me);
         User owner = users.findById(t.getUserId()).orElseThrow(NotFoundException::new);
         List<TripResponse.Member> people = new ArrayList<>();
@@ -101,7 +116,33 @@ public class TripService {
         rows.forEach(r -> people.add(new TripResponse.Member(r.userId().toString(), r.name(), avatar(r.avatarId()),
                 false, r.userId().equals(me))));
         return new TripResponse(t.getId().toString(), t.getName(), t.getStartedOn(), t.getEndedOn(), list.size(),
-                mine, mine || member, owner.getName(), described, people);
+                mine, mine || member, owner.getName(), described, people, stopList, route);
+    }
+
+    /** true if {@code me} created the trip or takes part in it: they plan its stops. 404 if the trip is gone. */
+    @Transactional(readOnly = true)
+    public boolean canEdit(UUID me, UUID id) {
+        Trip t = trips.findById(id).orElseThrow(NotFoundException::new);
+        return t.getUserId().equals(me) || members.isMember(id, me);
+    }
+
+    /** The trip's dates, to check a stop's day. */
+    @Transactional(readOnly = true)
+    public Trip find(UUID id) {
+        return trips.findById(id).orElseThrow(NotFoundException::new);
+    }
+
+    /** Identifies the stops' positions in order: a stored route is valid while this matches. */
+    static String stopsHash(List<TripStopStore.StopRow> rows) {
+        StringBuilder sb = new StringBuilder();
+        rows.forEach(r -> sb.append(String.format(Locale.ROOT, "%.5f,%.5f;", r.latitude(), r.longitude())));
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Transactional
@@ -203,6 +244,6 @@ public class TripService {
 
     private static TripResponse summary(Trip t, long count, boolean mine, boolean canPost, String author) {
         return new TripResponse(t.getId().toString(), t.getName(), t.getStartedOn(), t.getEndedOn(), count,
-                mine, canPost, author, null, null);
+                mine, canPost, author, null, null, null, null);
     }
 }

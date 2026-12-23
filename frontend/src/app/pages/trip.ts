@@ -11,11 +11,15 @@ import { Avatar } from '../shared/avatar';
 import { Icon } from '../shared/icon';
 import { PlaceRow } from '../shared/place-row';
 import { tripDates } from '../shared/trip-list';
+import { TripPlanner } from '../shared/trip-planner';
 
-/** A trip: its places in visit order, drawn as a route on the map. Mine or an accepted friend's. */
+/**
+ * A trip: its plan (stops, route, "No caminho") and the places registered in it, in visit order. Mine or an
+ * accepted friend's.
+ */
 @Component({
   selector: 'app-trip',
-  imports: [FormsModule, RouterLink, Avatar, Icon, PlaceRow],
+  imports: [FormsModule, RouterLink, Avatar, Icon, PlaceRow, TripPlanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (trip(); as t) {
@@ -37,17 +41,21 @@ import { tripDates } from '../shared/trip-list';
         <h1 class="title">{{ t.name }}</h1>
         <p class="muted">{{ dates(t) }} · {{ count(t) }}{{ t.mine ? '' : ' · de ' + t.authorName }}</p>
       }
-      @if (t.canPost && !editing()) {
-        <a class="button wide" routerLink="/new" [queryParams]="{ trip: t.id }"><app-icon name="PLUS" />Registrar lugar nesta viagem</a>
-      }
-      @if (t.places?.length) {
-        <div class="map large-ish" #mapArea></div>
-        <ol class="place-list trip-stops">
-          @for (p of t.places; track p.id) { <li><app-place-row [place]="p" /></li> }
-        </ol>
-      } @else {
-        <p class="empty">Nenhum lugar nesta viagem ainda. Ao registrar um lugar, escolha esta viagem no formulário.</p>
-      }
+      @if (!editing()) { <app-trip-planner [trip]="t" (changed)="trip.set($event)" /> }
+      <section class="trip-places" aria-labelledby="places-title">
+        <h2 id="places-title">Lugares registrados</h2>
+        @if (t.canPost && !editing()) {
+          <a class="button wide" routerLink="/new" [queryParams]="{ trip: t.id }"><app-icon name="PLUS" />Registrar lugar nesta viagem</a>
+        }
+        @if (t.places?.length) {
+          @if (!t.stops?.length) { <div class="map large-ish" #mapArea></div> }
+          <ol class="place-list trip-stops">
+            @for (p of t.places; track p.id) { <li><app-place-row [place]="p" /></li> }
+          </ol>
+        } @else {
+          <p class="muted small">Nenhum lugar registrado ainda. Na estrada, toque em "Cheguei" numa parada ou registre um lugar e escolha esta viagem.</p>
+        }
+      </section>
       @if (t.members?.length) {
         <section class="box trip-people" aria-labelledby="people-title">
           <h2 id="people-title">Quem está na viagem</h2>

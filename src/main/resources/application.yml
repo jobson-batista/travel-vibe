@@ -76,6 +76,11 @@ travel:
   login-lockout: ${TRAVEL_LOGIN_LOCKOUT:15m}
   nominatim-url: ${TRAVEL_NOMINATIM_URL:https://nominatim.openstreetmap.org}
   nominatim-user-agent: ${TRAVEL_NOMINATIM_USER_AGENT:travel-vibe-app/0.1}
+  # Driving routes (openrouteservice, free Standard plan). Without the key the app shows straight lines instead.
+  routing:
+    ors-url: ${TRAVEL_ORS_URL:https://api.heigit.org/openrouteservice}
+    ors-api-key: ${TRAVEL_ORS_API_KEY:}
+    daily-limit: ${TRAVEL_ORS_DAILY_LIMIT:1800}
   # Web Push (notifications). Without the two VAPID keys the app runs with notifications turned off.
   push:
     public-key: ${TRAVEL_PUSH_PUBLIC_KEY:}

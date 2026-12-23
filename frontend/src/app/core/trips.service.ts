@@ -6,6 +6,16 @@ import { Loaded } from './explore.service';
 import { Trip } from './models';
 import { SessionService } from './session.service';
 
+export interface StopInput {
+  name: string;
+  latitude: number;
+  longitude: number;
+  day?: string | null;
+  note?: string | null;
+  /** A place I may see: the server copies its name and position. */
+  sourcePlaceId?: string | null;
+}
+
 export interface TripInput {
   name: string;
   startedOn: string;
@@ -48,4 +58,29 @@ export class TripsService {
   /** {@code login}: the friend's email or username. Returns the trip with the new participant list. */
   addMember = (id: string, login: string) => api.post<Trip>(`/api/trips/${id}/members`, { login });
   removeMember = (id: string, userId: string) => api.delete(`/api/trips/${id}/members/${userId}`);
+
+  // Trip planner. Each call answers with the whole trip, which is cached for offline use.
+  addStop = (id: string, s: StopInput) => this.keep(api.post<Trip>(`/api/trips/${id}/stops`, s));
+  updateStop = (id: string, stopId: string, s: { name: string; day: string | null; note: string | null }) =>
+    this.keep(api.put<Trip>(`/api/trips/${id}/stops/${stopId}`, s));
+  removeStop = (id: string, stopId: string) => this.keep(api.delete<Trip>(`/api/trips/${id}/stops/${stopId}`));
+  reorderStops = (id: string, ids: string[]) => this.keep(api.put<Trip>(`/api/trips/${id}/stops`, { ids }));
+  /** Asks the server for the road route (it keeps it while the stops do not change). */
+  route = (id: string) => this.keep(api.post<Trip>(`/api/trips/${id}/route`, {}));
+
+  /** Adds a stop and moves it to {@code index}, so the stops follow the road. */
+  async insertStop(id: string, s: StopInput, index: number): Promise<Trip> {
+    const added = await this.addStop(id, s);
+    const ids = (added.stops ?? []).map((x) => x.id);
+    const last = ids.at(-1);
+    if (!last || index >= ids.length - 1) return added;
+    ids.splice(index, 0, ids.pop()!);
+    return this.reorderStops(id, ids);
+  }
+
+  private async keep(request: Promise<Trip | undefined>): Promise<Trip> {
+    const trip = (await request)!;
+    await db.cachePut(`trip:${trip.id}`, trip);
+    return trip;
+  }
 }

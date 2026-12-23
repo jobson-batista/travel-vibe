@@ -41,6 +41,7 @@ services:
       TRAVEL_FORWARD_HEADERS: native
       # Notifications: optional; without the keys the app runs with them turned off.
       TRAVEL_PUSH_PUBLIC_KEY: ${TRAVEL_PUSH_PUBLIC_KEY:-}
+      TRAVEL_ORS_API_KEY: ${TRAVEL_ORS_API_KEY:-}
       TRAVEL_PUSH_PRIVATE_KEY: ${TRAVEL_PUSH_PRIVATE_KEY:-}
     volumes:
       - photos-data:/data/photos

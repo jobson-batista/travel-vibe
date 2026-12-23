@@ -15,6 +15,7 @@ import { LoginPage } from './pages/login';
 import { PlaceDetailPage } from './pages/place-detail';
 import { PlaceFormPage } from './pages/place-form';
 import { PlacesPage } from './pages/places';
+import { RoadPage } from './pages/road';
 import { TripPage } from './pages/trip';
 import { WelcomePage } from './pages/welcome';
 
@@ -38,6 +39,7 @@ export const routes: Routes = [
   { path: 'feed', component: FeedPage, canActivate: [ready] },
   { path: 'explore', component: ExplorePage, canActivate: [ready] },
   { path: 'trip/:id', component: TripPage, canActivate: [ready] },
+  { path: 'trip/:id/road', component: RoadPage, canActivate: [ready] },
   { path: 'account', component: AccountPage, canActivate: [ready] },
   { path: 'account/edit', component: AccountEditPage, canActivate: [ready] },
   { path: 'account/achievements', component: AchievementsPage, canActivate: [ready] },

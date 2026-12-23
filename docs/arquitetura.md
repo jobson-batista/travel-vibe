@@ -19,6 +19,7 @@ Atualizada em 2026-12-19, para os requisitos de `docs/requisitos.md`.
 | Fotos | **Amazon S3 privado**. O celular reduz a foto e a envia **ao backend**, que confere os magic bytes (JPEG/PNG/WebP), o tamanho máximo e só então grava com nome UUID. A leitura é por URL assinada de curta duração, gerada só para o dono e seus amigos | `docs/SECURITY.md` §3 (uploads). |
 | Frontend | **Angular** (em `frontend/`, compilado no Docker) como **PWA** (Service Worker próprio + IndexedDB) no **mesmo domínio** da API (o Caddy serve `/` com os arquivos estáticos e repassa `/api/*` ao backend) | Instala no celular e registra offline (RF11); o mesmo domínio permite cookie `SameSite` e CORS fechado. |
 | Mapa e busca | Leaflet + OpenStreetMap (Nominatim pelo backend, com cache e host fixo) | Gratuito; o host fixo evita SSRF. Dá para trocar por Amazon Location Service depois. |
+| Rota de carro | openrouteservice (HeiGIT, plano grátis: 2.000 rotas/dia) pelo backend, com host fixo, chave só no servidor (`TRAVEL_ORS_API_KEY`) e rota guardada por viagem | Grátis e sem servidor de rotas próprio (o Brasil inteiro não cabe na EC2 atual). Sem chave, o celular estima em linha reta. Trânsito ao vivo e curva a curva ficam com o Waze/Google Maps. |
 | Login | E-mail + senha com **Argon2id** (Spring Security), sessão em cookie `HttpOnly`, `Secure`, `SameSite=Lax`, CSRF e **rate limiting** no login e no cadastro. Nada de token em `localStorage` | `docs/SECURITY.md` §2. |
 | Saúde | `/actuator/health` (só o status, sem detalhes) como `HEALTHCHECK` do container | O deploy só conclui com a versão nova saudável. |
 | Configuração | Variáveis de ambiente; segredos no **SSM Parameter Store** (gratuito) | Nada de segredo no Git; Secrets Manager cobra por segredo. | |
@@ -36,6 +37,7 @@ Todo o código segue `docs/SECURITY.md`. Pontos específicos deste app:
 - Comentários: `GET/POST /api/places/{id}/comments`, `DELETE /api/comments/{id}`.
 - Recomendações: `GET /api/places/{id}/recipients`, `GET/POST /api/recommendations`, `DELETE /api/recommendations/{id}`.
 - Viagens: `GET/POST /api/trips` (lista as minhas e as que participo), `GET/PUT/DELETE /api/trips/{id}`; participantes: `POST /api/trips/{id}/members` (`login`: nome de usuário ou e-mail), `DELETE /api/trips/{id}/members/{userId}`.
+- Roteiro: `POST /api/trips/{id}/stops` (nova parada; com `sourcePlaceId`, nome e posição vêm do lugar), `PUT/DELETE /api/trips/{id}/stops/{stopId}`, `PUT /api/trips/{id}/stops` (`ids` na nova ordem), `POST /api/trips/{id}/route` (rota pelas estradas). Todos devolvem a viagem inteira; só dono e participantes. `GET /api/trips/{id}` traz `stops` e `route` (esta só enquanto bate com as paradas).
 - Conta: `POST /api/auth/login` recebe `login` (e-mail ou nome de usuário) e `password`; `PUT /api/me` (nome, nome de usuário, e-mail; `currentPassword` só ao trocar o e-mail); `PUT /api/me/password`.
 - Foto de perfil: `PUT/DELETE /api/me/avatar` (devolve `/api/me` atualizado), `GET /api/avatars/{avatarId}`.
 - Fotos, amizades, conta e busca de endereço: como antes (`/api/photos`, `/api/friendships`, `/api/me`, `/api/auth/*`, `/api/geo/*`).
