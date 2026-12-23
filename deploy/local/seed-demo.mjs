@@ -68,6 +68,8 @@ const PLACES = {
     { name: 'Cajueiro de Pirangi', type: 'PARK', lat: -5.9805, lon: -35.1145, city: 'Parnamirim', rating: 5, best: 'cedo, antes dos ônibus', price: 1, ago: 58 },
     { name: 'Camarão da Pipa', type: 'RESTAURANT', lat: -6.2290, lon: -35.0480, city: 'Tibau do Sul', rating: 5, order: 'camarão na moranga', price: 3, ago: 58 },
     { name: 'Lagoa do Banana', type: 'BEACH', lat: -3.5680, lon: -38.8270, city: 'Caucaia', rating: 4, ago: 20 },
+    { name: 'Sorveteria do Icaraí', type: 'CAFE', lat: -3.6890, lon: -38.6080, city: 'Caucaia', rating: 5, order: 'sorvete de tapioca', price: 1, ago: 15 },
+    { name: 'Coco gelado da CE-085', type: 'OTHER', lat: -3.6600, lon: -38.6700, city: 'Caucaia', rating: 4, best: 'na volta da praia', price: 1, ago: 15 },
   ],
   main: [
     { name: 'Café do Dragão', type: 'CAFE', lat: -3.7215, lon: -38.5205, city: 'Fortaleza', rating: 4, order: 'café com bolo de milho', ago: 5 },

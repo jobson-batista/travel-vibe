@@ -41,9 +41,9 @@ const FAQ: Faq[] = [
   },
   {
     question: 'Como uso o Modo estrada?',
-    answer: 'Abra a viagem e toque em Modo estrada. O mapa segue você até a próxima parada, a tela fica acesa e uma voz avisa '
-      + 'quando um lugar dos seus amigos estiver a 3 km. Para as curvas, toque em Waze ou Google Maps. '
-      + 'Sua posição não sai do celular, e o modo só funciona com o app aberto.',
+    answer: 'Abra a viagem e toque em Modo estrada. Uma estrada mostra quanto do caminho até a próxima parada já ficou para trás, '
+      + 'com os lugares dos seus amigos ao longo dela. A tela fica acesa e uma voz avisa quando um desses lugares estiver a 3 km. '
+      + 'Para as curvas, toque em Waze ou Google Maps. Sua posição não sai do celular, e o modo só funciona com o app aberto.',
   },
   {
     question: 'O que é o "Quero ir"?',
