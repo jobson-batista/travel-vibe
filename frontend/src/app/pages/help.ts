@@ -35,8 +35,15 @@ const FAQ: Faq[] = [
   },
   {
     question: 'Como funcionam as viagens?',
-    answer: 'Crie uma viagem com nome e datas e junte nela os lugares do caminho; o mapa mostra o trajeto na ordem da visita. '
-      + 'Você pode adicionar amigos como participantes, e eles colocam os próprios lugares na mesma viagem.',
+    answer: 'Crie uma viagem com nome e datas. Antes de sair, monte o roteiro: adicione paradas por dia e veja a distância, '
+      + 'o tempo de direção e os lugares dos amigos no caminho. Na estrada, os lugares que você registra entram na viagem. '
+      + 'Você pode chamar amigos como participantes para planejar e registrar junto.',
+  },
+  {
+    question: 'Como uso o Modo estrada?',
+    answer: 'Abra a viagem e toque em Modo estrada. O mapa segue você até a próxima parada, a tela fica acesa e uma voz avisa '
+      + 'quando um lugar dos seus amigos estiver a 3 km. Para as curvas, toque em Waze ou Google Maps. '
+      + 'Sua posição não sai do celular, e o modo só funciona com o app aberto.',
   },
   {
     question: 'O que é o "Quero ir"?',

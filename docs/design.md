@@ -79,3 +79,9 @@ Foto dupla selfie + cena, horário obrigatório para postar, RealMojis, curtidas
 
 ## Implementação
 Angular em `frontend/`. Todo o CSS fica no global `frontend/src/styles.css`, sem estilos de componente, para respeitar a CSP `style-src 'self'`.
+
+## Roteiro e Modo estrada (23/12/2026)
+- **Roteiro** (tela da viagem, acima de "Lugares registrados"): mapa com a rota em traço preto contínuo (pelas estradas) ou pontilhado (estimativa em linha reta), paradas como círculos pretos numerados. Abaixo, as paradas agrupadas por dia numa "estrada": círculos numerados ligados por uma linha central tracejada, com a distância e o tempo de cada trecho escritos sobre ela. É uma sequência de verdade, por isso os números. Cada parada tem links de texto (Waze, Google Maps, Mapas no iPhone, Cheguei na estrada, Editar). Combustível num bloco recolhível; "No caminho" como lista com o km da estrada à esquerda.
+- **Adicionar parada:** controle segmentado (Endereço | Quero ir | Onde estou) dentro de um cartão cinza.
+- **Modo estrada:** tela cheia por cima da navegação. Cartão de topo com a próxima parada e a distância restante em numeral muito grande (o único elemento grande da tela, para ler de relance); avisos e chegada num cartão branco embaixo; Waze e Google Maps como pílulas no rodapé. Começa com um cartão explicando a tela acesa, a voz e a privacidade da posição.
+- Continua sem cor de destaque: preto, branco e cinza também no mapa.

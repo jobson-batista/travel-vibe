@@ -40,6 +40,7 @@ services:
       TRAVEL_NOMINATIM_USER_AGENT: travel-vibe/1.0 (+https://tv.jobson.dev.br)
       # Notifications (from SSM through deploy.sh); empty keys leave them turned off.
       TRAVEL_PUSH_PUBLIC_KEY: ${TRAVEL_PUSH_PUBLIC_KEY:-}
+      TRAVEL_ORS_API_KEY: ${TRAVEL_ORS_API_KEY:-}
       TRAVEL_PUSH_PRIVATE_KEY: ${TRAVEL_PUSH_PRIVATE_KEY:-}
       TRAVEL_PUSH_SUBJECT: https://tv.jobson.dev.br
     volumes:

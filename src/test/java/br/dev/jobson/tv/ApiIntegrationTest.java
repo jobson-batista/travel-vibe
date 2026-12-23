@@ -74,6 +74,9 @@ class ApiIntegrationTest {
     @MockitoBean
     PushTransport pushTransport;
 
+    @MockitoBean
+    br.dev.jobson.tv.route.Router router;
+
     static final PushTestKeys.Vapid VAPID = PushTestKeys.vapid();
 
     @DynamicPropertySource
@@ -1176,5 +1179,81 @@ class ApiIntegrationTest {
         assertThat(ana.delete(base + "/" + carlaId).status()).isEqualTo(204);
         assertThat(ana.delete(base + "/" + carlaId).status()).isEqualTo(204);
         assertThat(ana.get("/api/trips/" + trip).json().get("members").size()).isEqualTo(1);
+    }
+
+    @Test
+    void tripStopsArePlannedByOwnerAndParticipantsAndTheRouteIsKeptWhileTheyMatch() {
+        var ana = loggedIn("Marta");
+        var beto = loggedIn("Nuno");
+        var carla = loggedIn("Olga");     // Ana's friend, not in the trip
+        var stranger = loggedIn("Pedro");
+        befriend(ana, beto);
+        befriend(ana, carla);
+        String trip = ana.post("/api/trips", Map.of("name", "Costa", "startedOn", "2027-01-10", "endedOn", "2027-01-12"))
+                .json().get("id").asString();
+        ana.post("/api/trips/" + trip + "/members", Map.of("login", emailOf(beto)));
+        String base = "/api/trips/" + trip + "/stops";
+        String strangerPlace = placeInTrip(stranger, "Segredo", null);
+        String betoPlace = placeInTrip(beto, "Pastel do Beto", null);
+
+        var first = ana.post(base, Map.of("name", "Saída", "latitude", -3.73, "longitude", -38.52, "day", "2027-01-10"));
+        assertThat(first.status()).isEqualTo(201);
+        // From a friend's place: the server copies its name and position.
+        var fromPlace = beto.post(base, Map.of("name", "x", "latitude", 0, "longitude", 0, "sourcePlaceId", betoPlace));
+        assertThat(fromPlace.status()).isEqualTo(201);
+        var stops = fromPlace.json().get("stops");
+        assertThat(stops.size()).isEqualTo(2);
+        assertThat(stops.get(1).get("name").asString()).isEqualTo("Pastel do Beto");
+        assertThat(stops.get(1).get("latitude").asDouble()).isEqualTo(-8.05);
+
+        // Nobody else plans; a place I may not see is never copied; days stay within the trip.
+        assertThat(carla.post(base, Map.of("name", "X", "latitude", 1, "longitude", 1)).status()).isEqualTo(404);
+        assertThat(stranger.post(base, Map.of("name", "X", "latitude", 1, "longitude", 1)).status()).isEqualTo(404);
+        assertThat(ana.post(base, Map.of("name", "X", "latitude", 1, "longitude", 1, "sourcePlaceId", strangerPlace))
+                .status()).isEqualTo(404);
+        assertThat(ana.post(base, Map.of("name", "X", "latitude", 1, "longitude", 1, "day", "2027-02-01")).status())
+                .isEqualTo(400);
+        assertThat(ana.post(base, Map.of("name", "X", "latitude", 91, "longitude", 1)).status()).isEqualTo(400);
+
+        // Carla sees the plan, but the link to Beto's place only if she may open it (she is not Beto's friend).
+        var seenByCarla = carla.get("/api/trips/" + trip).json().get("stops");
+        assertThat(seenByCarla.size()).isEqualTo(2);
+        assertThat(seenByCarla.get(1).get("sourcePlaceId").isNull()).isTrue();
+        assertThat(ana.get("/api/trips/" + trip).json().get("stops").get(1).get("sourcePlaceId").asString())
+                .isEqualTo(betoPlace);
+
+        // Route: computed once, kept while the stops match, dropped when they change.
+        when(router.route(org.mockito.ArgumentMatchers.anyList()))
+                .thenReturn(new br.dev.jobson.tv.route.Router.Route("_p~iF~ps|U_ulLnnqC", new int[] {650000},
+                        new int[] {30000}));
+        assertThat(carla.post("/api/trips/" + trip + "/route", Map.of()).status()).isEqualTo(404);
+        var routed = ana.post("/api/trips/" + trip + "/route", Map.of()).json();
+        assertThat(routed.get("route").get("legMeters").get(0).asInt()).isEqualTo(650000);
+        ana.post("/api/trips/" + trip + "/route", Map.of());
+        org.mockito.Mockito.verify(router, org.mockito.Mockito.times(1)).route(org.mockito.ArgumentMatchers.anyList());
+        assertThat(carla.get("/api/trips/" + trip).json().get("route").isNull()).isFalse();
+
+        String a = stops.get(0).get("id").asString();
+        String b = stops.get(1).get("id").asString();
+        assertThat(ana.put(base, Map.of("ids", List.of(a))).status()).isEqualTo(409);
+        var reordered = ana.put(base, Map.of("ids", List.of(b, a))).json();
+        assertThat(reordered.get("stops").get(0).get("id").asString()).isEqualTo(b);
+        assertThat(reordered.get("route").isNull()).isTrue(); // order changed: the old route no longer applies
+
+        assertThat(beto.put(base + "/" + a, Map.of("name", "Casa", "note", "abastecer")).json()
+                .get("stops").get(1).get("note").asString()).isEqualTo("abastecer");
+        assertThat(stranger.delete(base + "/" + a).status()).isEqualTo(404);
+
+        // A place registered in the trip near a stop marks it visited.
+        var arrived = new HashMap<>(place("Cheguei", Instant.now().minusSeconds(5)));
+        arrived.put("latitude", -3.7305);
+        arrived.put("longitude", -38.5205);
+        arrived.put("tripId", trip);
+        String arrivedId = UUID.randomUUID().toString();
+        assertThat(ana.put("/api/places/" + arrivedId, arrived).status()).isEqualTo(201);
+        var visited = ana.get("/api/trips/" + trip).json().get("stops").get(1);
+        assertThat(visited.get("visitedPlaceId").asString()).isEqualTo(arrivedId);
+
+        assertThat(ana.delete(base + "/" + a).json().get("stops").size()).isEqualTo(1);
     }
 }

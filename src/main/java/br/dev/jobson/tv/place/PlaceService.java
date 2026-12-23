@@ -12,6 +12,7 @@ import br.dev.jobson.tv.push.PushNotifier;
 import br.dev.jobson.tv.trip.Trip;
 import br.dev.jobson.tv.trip.TripMemberStore;
 import br.dev.jobson.tv.trip.TripRepository;
+import br.dev.jobson.tv.trip.TripStopStore;
 import br.dev.jobson.tv.user.User;
 import br.dev.jobson.tv.user.UserRepository;
 import java.time.Clock;
@@ -53,6 +54,7 @@ public class PlaceService {
     private final PhotoStorage storage;
     private final TripRepository trips;
     private final TripMemberStore tripMembers;
+    private final TripStopStore tripStops;
     private final PlaceSocialStore social;
     private final PushNotifier push;
     private final AchievementService achievements;
@@ -61,7 +63,7 @@ public class PlaceService {
 
     public PlaceService(PlaceRepository places, PhotoRepository photos, UserRepository users,
                         FriendshipService friendships, PhotoStorage storage, TripRepository trips, TripMemberStore tripMembers,
-                        PlaceSocialStore social, PushNotifier push, AchievementService achievements, ChallengeService challenges,
+                        TripStopStore tripStops, PlaceSocialStore social, PushNotifier push, AchievementService achievements, ChallengeService challenges,
                         Clock clock) {
         this.places = places;
         this.photos = photos;
@@ -70,6 +72,7 @@ public class PlaceService {
         this.storage = storage;
         this.trips = trips;
         this.tripMembers = tripMembers;
+        this.tripStops = tripStops;
         this.social = social;
         this.push = push;
         this.achievements = achievements;
@@ -136,6 +139,9 @@ public class PlaceService {
         p.updateExtras(blankToNull(r.tipOrder()), blankToNull(r.tipAvoid()), r.priceLevel(),
                 blankToNull(r.bestTime()), blankToNull(r.otherNotes()), tripId);
         places.saveAndFlush(p);
+        if (tripId != null) {
+            tripStops.markVisited(tripId, p.getId(), p.getLatitude(), p.getLongitude()); // "Cheguei" at a stop
+        }
         PlaceResponse response = toResponses(List.of(p), me).getFirst();
         if (created) {
             notifyNewPlace(me, response);

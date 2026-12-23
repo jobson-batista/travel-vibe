@@ -137,6 +137,8 @@ export class PlaceFormPage {
   readonly id = input<string>();
   /** "Registrar lugar nesta viagem" opens the form with ?trip=<id>. */
   readonly requestedTrip = input<string | undefined>(undefined, { alias: 'trip' });
+  /** "Cheguei" on a planned stop adds ?stop=<id>: name and position come from the stop (works offline). */
+  readonly requestedStop = input<string | undefined>(undefined, { alias: 'stop' });
   protected readonly types = TYPE_ENTRIES;
   protected readonly labels = RATING_LABELS;
   protected readonly maxPhotos = MAX_PHOTOS;
@@ -236,7 +238,18 @@ export class PlaceFormPage {
       this.tripId = found.tripId ?? null;
       this.pendingPhotos.set(await db.placePhotos(found.id));
     }
-    if (!found && this.requestedTrip()) this.tripId = this.requestedTrip()!;
+    if (!found && this.requestedTrip()) {
+      this.tripId = this.requestedTrip()!;
+      const stop = this.requestedStop()
+        ? (await this.tripService.get(this.tripId))?.stops?.find((s) => s.id === this.requestedStop())
+        : undefined;
+      if (stop) {
+        this.name = stop.name;
+        this.position = { lat: stop.latitude, lon: stop.longitude };
+        this.locationStatus.set('Local da parada marcado. Use sua localização ou toque no mapa se estiver em outro ponto.');
+        this.fillAddress(stop.latitude, stop.longitude);
+      }
+    }
     this.trips.set((await this.tripService.mine()).items);
     if (this.tripId && !this.trips().some((t) => t.id === this.tripId)) this.tripId = null;
     this.ready.set(true);

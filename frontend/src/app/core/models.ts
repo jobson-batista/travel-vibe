@@ -51,6 +51,32 @@ export interface Trip {
   authorName: string | null;
   places: Place[] | null;
   members?: TripMember[] | null;
+  /** Planned stops, in order (detail only). */
+  stops?: TripStop[] | null;
+  /** The driving route through the stops, only while it matches them (detail only). */
+  route?: TripRoute | null;
+}
+
+export interface TripStop {
+  id: string;
+  /** YYYY-MM-DD, or null when the stop has no day. */
+  day: string | null;
+  name: string;
+  latitude: number;
+  longitude: number;
+  note: string | null;
+  /** The place it came from, when I may open it. */
+  sourcePlaceId: string | null;
+  /** The place registered there, when I may open it. */
+  visitedPlaceId: string | null;
+}
+
+export interface TripRoute {
+  /** Encoded polyline, precision 5. */
+  geometry: string;
+  legMeters: number[];
+  legSeconds: number[];
+  computedAt: string;
 }
 
 export interface TripMember {

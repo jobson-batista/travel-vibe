@@ -596,3 +596,123 @@ app-challenges > .button.wide { margin: 0.75rem 0 1.5rem; }
 .thanks-list li { display: grid; grid-template-columns: auto 1fr; gap: 0.7rem; align-items: start; }
 .thanks-list p { margin: 0 0 0.15rem; }
 .thanks-list a { color: inherit; font-weight: 600; }
+
+/* ---------- Trip planner (roteiro) ---------- */
+.planner { display: grid; gap: 0.75rem; margin: 1rem 0 1.5rem; }
+.planner-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+.planner-head h2, .trip-places h2, .along h2 { margin: 0; font-size: var(--t-lg); }
+.phase { font-size: var(--t-xs); font-weight: 700; color: var(--muted); }
+.planner .map.large-ish { margin: 0; }
+.route-total { margin: 0; font-size: var(--t-md); }
+.route-total strong { font-size: var(--t-lg); }
+.trip-places { display: grid; gap: 0.75rem; margin: 0 0 1.5rem; }
+.trip-places .place-list { margin-top: 0.25rem; }
+
+.day { display: grid; gap: 0.5rem; }
+.day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; }
+.day-head h3 { margin: 0; font-size: var(--t-md); }
+/* The stops sit on a road: a dashed centre line runs between the numbered stops, with each leg written on it. */
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; }
+.ladder .stop { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+.stop-number {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--fg); color: var(--bg); font-weight: 800; font-size: var(--t-xs);
+}
+.stop.visited .stop-number { background: var(--surface-2); color: var(--muted); }
+.stop-body { display: grid; gap: 0.15rem; min-width: 0; padding-top: 0.2rem; }
+.stop-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.stop-title strong { font-size: var(--t-md); overflow-wrap: anywhere; }
+.stop-title a { text-decoration: none; }
+.stop-title a:hover strong { text-decoration: underline; }
+.stop-title .badge { text-decoration: none; }
+.stop-note { margin: 0; color: var(--muted); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin: 0; font-size: var(--t-xs); font-weight: 700; }
+.nav-links a, .nav-links .link-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--t-xs); }
+.leg {
+  margin-left: 13px; padding: 0.35rem 0 0.35rem 1.65rem; border-left: 2px dashed var(--line-strong);
+  color: var(--muted); font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.stop-edit { margin: 0.25rem 0 0.75rem; padding: 0.9rem; border-radius: 12px; background: var(--surface); }
+.stop-edit .field input, .stop-edit .field select { background: var(--bg); }
+.stop-edit .actions { margin-top: 0; }
+.day-link { margin: 0 0 0 40px; font-size: var(--t-xs); font-weight: 700; }
+a.day-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+.three-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.fuel summary { cursor: pointer; font-weight: 700; min-height: 28px; }
+.fuel[open] summary { margin-bottom: 0.25rem; }
+
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--bg); }
+.segmented button {
+  min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+  font: 700 var(--t-xs)/1 var(--font); cursor: pointer;
+}
+.segmented button[aria-selected="true"] { background: var(--surface-2); color: var(--fg); }
+
+.along { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.along-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.along-list li {
+  display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center;
+  padding: 0.6rem 0; border-bottom: 1px solid var(--rule);
+}
+.along-km { font-size: var(--t-xs); font-weight: 800; font-variant-numeric: tabular-nums; }
+.along-what { display: grid; gap: 0.1rem; min-width: 0; }
+.along-what a { text-decoration: none; overflow-wrap: anywhere; }
+.along-what a:hover strong { text-decoration: underline; }
+.along-what .muted { overflow-wrap: anywhere; }
+.add-to-trip-area { margin-top: 0.5rem; }
+.add-to-trip { margin-top: 0.5rem; }
+
+/* Numbered stop on the Leaflet map (a divIcon). */
+.stop-pin {
+  display: grid; place-items: center; border: 2px solid #ffffff; border-radius: 50%;
+  background: #000000; color: #ffffff; font: 800 13px/1 var(--font); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.stop-pin.visited { background: #8e8e93; }
+
+/* ---------- Road mode ---------- */
+.road { position: fixed; inset: 0; z-index: 1050; display: grid; background: var(--bg); color: var(--fg); }
+.road-map { position: absolute; inset: 0; z-index: 0; background: var(--surface); }
+.road-top {
+  position: relative; z-index: 1; align-self: start; display: grid; gap: 0.1rem;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 1rem; background: var(--bg);
+  border-radius: 0 0 var(--radius) var(--radius); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.road-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 0.5rem; }
+.road-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: var(--surface-2); color: var(--fg); cursor: pointer;
+}
+.road-icon .icon { width: 22px; height: 22px; }
+.road-trip { text-align: center; font-weight: 700; font-size: var(--t-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.road-label { margin: 0.4rem 0 0; color: var(--muted); font-size: var(--t-xs); font-weight: 700; }
+.road-next { margin: 0; font-size: var(--t-lg); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+/* The one big thing on the road: how far the next stop is, readable at a glance. */
+.road-distance { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0.15rem 0 0; }
+.road-distance strong { font-size: clamp(2.75rem, 14vw, 4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.road-distance span { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.road-wait, .road-off { margin: 0.35rem 0 0; font-size: var(--t-sm); font-weight: 600; }
+.road-off { color: var(--muted); }
+.road-card {
+  position: absolute; z-index: 2; left: 1rem; right: 1rem; bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  display: grid; gap: 0.25rem; max-width: 568px; margin: 0 auto; padding: 1rem; border-radius: var(--radius);
+  background: var(--fg); color: var(--bg);
+}
+.road-card p { margin: 0; overflow-wrap: anywhere; }
+.road-card a { color: var(--bg); }
+.road-card .muted { color: var(--bg); opacity: 0.7; }
+.road-card .actions { margin-top: 0.5rem; }
+.road-card .button { background: var(--bg); color: var(--fg); }
+.road-card .button.secondary { background: transparent; color: var(--bg); box-shadow: inset 0 0 0 2px var(--bg); }
+.road-bottom {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+}
+.road-start { position: absolute; inset: 0; z-index: 3; display: grid; place-items: end center; padding: 1rem; background: rgba(0, 0, 0, 0.55); }
+.road-start-box {
+  display: grid; gap: 0.75rem; width: 100%; max-width: 568px; padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-radius: var(--radius); background: var(--bg); color: var(--fg);
+}
+.road-start-box h1 { margin: 0; font-size: var(--t-xl); }
+.road-start-box p { margin: 0; }
+@media (max-width: 380px) { .three-fields { grid-template-columns: 1fr 1fr; } }

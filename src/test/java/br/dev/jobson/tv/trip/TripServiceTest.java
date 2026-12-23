@@ -40,8 +40,9 @@ class TripServiceTest {
     private final PlaceService placeService = mock(PlaceService.class);
     private final FriendshipService friendships = mock(FriendshipService.class);
     private final UserRepository users = mock(UserRepository.class);
+    private final TripStopStore stops = mock(TripStopStore.class);
     private final TripService service = new TripService(trips, members, places, placeService, friendships, users,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            stops, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final User ana = new User("ana@x.com", "Ana", "ana", "h", NOW);
     private final User beto = new User("beto@x.com", "Beto", "beto", "h", NOW);

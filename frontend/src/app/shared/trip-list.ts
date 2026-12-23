@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiError } from '../core/api';
 import { formatDate, localToday, plural } from '../core/format';
 import { Trip } from '../core/models';
+import { tripPhase } from '../core/route';
 import { TripsService } from '../core/trips.service';
 import { UiService } from '../core/ui.service';
 
@@ -35,14 +36,14 @@ import { UiService } from '../core/ui.service';
     @if (!loaded()) {
       <p class="muted" role="status">Carregando viagens…</p>
     } @else if (!trips().length) {
-      <p class="empty">Nenhuma viagem ainda. Crie uma e escolha a viagem ao registrar cada lugar. Na viagem, dá para chamar amigos para registrarem lugares nela também.</p>
+      <p class="empty">Nenhuma viagem ainda. Crie uma para planejar o roteiro antes de sair ou para juntar os lugares de uma viagem que já aconteceu. Dá para chamar amigos para planejar e registrar junto.</p>
     } @else {
       @if (stale()) { <p class="notice" role="status">Sem conexão: mostrando a última cópia salva.</p> }
       <ul class="trip-list">
         @for (t of trips(); track t.id) {
           <li><a class="trip-row" [routerLink]="['/trip', t.id]">
             <strong>{{ t.name }}</strong>
-            <span class="muted small">{{ dates(t) }} · {{ count(t) }}{{ t.mine ? '' : ' · de ' + t.authorName }}</span>
+            <span class="muted small">{{ phase(t) }}{{ dates(t) }} · {{ count(t) }}{{ t.mine ? '' : ' · de ' + t.authorName }}</span>
           </a></li>
         }
       </ul>
@@ -51,6 +52,7 @@ import { UiService } from '../core/ui.service';
 export class TripList {
   private readonly service = inject(TripsService);
   private readonly ui = inject(UiService);
+  private readonly router = inject(Router);
   protected readonly trips = signal<Trip[]>([]);
   protected readonly loaded = signal(false);
   protected readonly stale = signal(false);
@@ -77,12 +79,12 @@ export class TripList {
     this.busy.set(true);
     this.error.set('');
     try {
-      await this.service.create({ name: this.name.trim(), startedOn: this.startedOn, endedOn: this.endedOn || null });
+      const trip = await this.service.create({ name: this.name.trim(), startedOn: this.startedOn, endedOn: this.endedOn || null });
       this.ui.showToast('Viagem criada.', 'ok');
       this.name = '';
       this.endedOn = '';
       this.creating.set(false);
-      await this.load();
+      this.router.navigate(['/trip', trip.id]); // straight to the plan
     } catch (e) {
       const err = e as ApiError;
       this.error.set(err.offline ? 'Sem conexão. Criar viagem precisa de internet.' : err.message);
@@ -92,6 +94,7 @@ export class TripList {
   }
 
   protected dates = tripDates;
+  protected phase = (t: Trip) => ({ planned: 'Planejada · ', active: 'Na estrada · ', done: '' })[tripPhase(t, localToday())];
   protected count = (t: Trip) => plural(t.placeCount, 'lugar', 'lugares');
 }
 

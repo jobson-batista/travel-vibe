@@ -9,6 +9,7 @@ import { SyncService } from '../core/sync.service';
 import { UiService } from '../core/ui.service';
 import { ExploreService, PRICE_LABELS, googleMapsUrl, wazeUrl } from '../core/explore.service';
 import { Comments } from '../shared/comments';
+import { AddToTrip } from '../shared/add-to-trip';
 import { Icon } from '../shared/icon';
 import { Recommend } from '../shared/recommend';
 import { TipThanks } from '../shared/tip-thanks';
@@ -38,7 +39,7 @@ async function findPlace(id: string): Promise<Place | null> {
 
 @Component({
   selector: 'app-place-detail',
-  imports: [RouterLink, Icon, Rating, TypeChip, PhotoCarousel, Comments, Recommend, TipThanks],
+  imports: [RouterLink, Icon, Rating, TypeChip, PhotoCarousel, Comments, Recommend, TipThanks, AddToTrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (place(); as p) {
@@ -87,6 +88,7 @@ async function findPlace(id: string): Promise<Place | null> {
           <button type="button" class="button text-danger" (click)="remove(p)">Excluir</button>
         }
       </div>
+      <div class="add-to-trip-area"><app-add-to-trip [place]="p" /></div>
       @if (!p.mine) { <app-tip-thanks [placeId]="p.id" [owner]="p.authorName || 'quem registrou'" [saved]="p.saved" /> }
       <div class="recommend-area"><app-recommend [placeId]="p.id" /></div>
       <app-comments [placeId]="p.id" />
