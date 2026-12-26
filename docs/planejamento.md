@@ -45,6 +45,7 @@ Meta desta fase: o app rodando **localmente** (`docker compose up`). O deploy na
 | 27 | Modo estrada: trocar o mapa por uma estrada de progresso animada (RF39) | ✅ local (23/12/2026) |
 | 28 | Estudo: progresso na Dynamic Island do iPhone | ✅ estudo em `docs/estudos/dynamic-island.md`; implementação só se o usuário decidir (exige app nativo) |
 | 29 | Foto em tela cheia na tela do lugar: deslizar, ampliar até 3 vezes e fechar pelo X, deslizando para baixo ou com o Voltar (RF40) | ✅ local (26/12/2026); falta testar no celular |
+| 30 | Imagens da retrospectiva: espaço entre as estrelas e o endereço do site (RF33) | ✅ local (26/12/2026) |
 
 ## Planejador de viagens e navegação (proposta de 23/12/2026; tarefas 22–25 aprovadas e feitas no mesmo dia, 26 adiada)
 
