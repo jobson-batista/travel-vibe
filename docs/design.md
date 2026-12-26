@@ -87,3 +87,9 @@ Angular em `frontend/`. Todo o CSS fica no global `frontend/src/styles.css`, sem
 - Continua sem cor de destaque: preto, branco e cinza também no mapa.
 - **Modo estrada sem mapa (23/12/2026, pedido do usuário):** o mapa não ajudava (sem curvas nem detalhes; para isso, o Waze). No lugar, uma **estrada reta vertical**: embaixo a parada de onde se saiu, em cima a próxima; o asfalto é uma faixa da cor do texto com a faixa central tracejada, que **corre para baixo enquanto o carro anda** (mais rápido em três faixas de velocidade e parada quando o carro para); a parte já percorrida fica apagada; o carro é um círculo que sobe com a etiqueta "Você · 38%" (vira "Chegou"). Os lugares dos amigos ficam à direita, na altura certa do trecho, em cinza quando ficam para trás; o do aviso pulsa três vezes. Na chegada, o número da parada dá um "pop" único. Só `transform` anima (posição com transição linear de 1,1 s entre leituras do GPS, que chegam a cada ~1 s); com "reduzir movimento", nada anima e tudo pula direto para a posição. Funciona nos temas claro e escuro.
 
+## Foto em tela cheia (26/12/2026)
+- Na tela do lugar, a foto do carrossel continua igual; o toque abre o visualizador (no computador, o cursor vira lupa).
+- Fundo preto nos dois temas, foto inteira (`contain`), contador "2/3" num selo de vidro à esquerda e X redondo de 44 px à direita, ambos abaixo do entalhe.
+- Deslizar para o lado troca a foto; pinça ou toque duplo amplia; com a foto ampliada, o deslize lateral para e o dedo arrasta a foto.
+- Puxar para baixo leva a foto junto e clareia o fundo até mostrar a tela por trás; soltando antes do ponto, a foto volta.
+- Só `transform` anima (200 ms ao soltar, 160 ms de entrada); com "reduzir movimento", nada anima.
