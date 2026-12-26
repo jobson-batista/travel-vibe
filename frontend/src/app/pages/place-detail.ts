@@ -14,6 +14,7 @@ import { Icon } from '../shared/icon';
 import { Recommend } from '../shared/recommend';
 import { TipThanks } from '../shared/tip-thanks';
 import { PhotoCarousel, PhotoSource } from '../shared/photo-carousel';
+import { PhotoViewer } from '../shared/photo-viewer';
 import { Rating, TypeChip } from '../shared/rating';
 
 /**
@@ -39,14 +40,16 @@ async function findPlace(id: string): Promise<Place | null> {
 
 @Component({
   selector: 'app-place-detail',
-  imports: [RouterLink, Icon, Rating, TypeChip, PhotoCarousel, Comments, Recommend, TipThanks, AddToTrip],
+  imports: [RouterLink, Icon, Rating, TypeChip, PhotoCarousel, PhotoViewer, Comments, Recommend, TipThanks, AddToTrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (place(); as p) {
       <a class="back" [routerLink]="p.mine ? '/places' : '/feed'"><app-icon name="BACK" />Voltar</a>
       @if (!p.mine) { <p class="byline">Registrado por <strong>{{ p.authorName }}</strong></p> }
       @if (photos().length) {
-        <app-photo-carousel [photos]="photos()" [placeName]="p.name" [type]="p.type" [location]="p.city" />
+        <app-photo-carousel [photos]="photos()" [placeName]="p.name" [type]="p.type" [location]="p.city"
+                            [expandable]="true" (expand)="viewer.show($event)" />
+        <app-photo-viewer #viewer [photos]="photos()" [placeName]="p.name" [type]="p.type" />
       }
       <h1 class="title">{{ p.name }}</h1>
       <div class="line"><app-rating [value]="p.rating" /><app-type-chip [type]="p.type" />
